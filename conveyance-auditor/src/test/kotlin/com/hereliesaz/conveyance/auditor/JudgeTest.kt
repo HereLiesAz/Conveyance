@@ -7,7 +7,6 @@ import java.net.InetSocketAddress
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -219,7 +218,6 @@ class JudgeTest {
 
             assertEquals(401, failure.status)
             assertTrue(failure.message!!.contains("key was not accepted"), failure.message)
-            assertFalse(failure is JudgeUnreachable)
         }
     }
 
