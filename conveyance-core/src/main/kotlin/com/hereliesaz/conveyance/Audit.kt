@@ -15,7 +15,28 @@ data class AuditFrame(
     val elements: List<AuditElement>,
     /** Every address currently a gate's own. */
     val gateAddresses: Set<ElementId> = emptySet(),
-)
+    /**
+     * The size of the surface the element bounds are measured in, when the binding knows it.
+     *
+     * Without it a viewer's "top left" cannot be mapped onto coordinates, and a judge grading
+     * predictions against [elements] has nothing to anchor a position to. Left null rather than
+     * guessed when the binding cannot say.
+     */
+    val viewport: Viewport? = null,
+) {
+    init {
+        val duplicated = elements.groupingBy { it.id }.eachCount().filterValues { it > 1 }.keys
+        require(duplicated.isEmpty()) {
+            "A frame lists each element once, or its findings cannot say which one they mean; " +
+                "addresses answered for twice: $duplicated. (Census.contested is where that is reported.)"
+        }
+    }
+}
+
+/** The extent of a rendered surface, in the same units as [AuditElement]'s bounds. */
+data class Viewport(val width: Float, val height: Float) {
+    init { require(width > 0f && height > 0f) { "A viewport has an extent: ${width}x$height" } }
+}
 
 /** One element as the framework knows it: where it is, what it does, and what it offers. */
 data class AuditElement(

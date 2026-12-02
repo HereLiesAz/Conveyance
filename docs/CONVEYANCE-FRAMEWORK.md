@@ -4,6 +4,8 @@
 
 This document describes the SDK. The [manifesto](../README.md) is the source of the philosophy and remains the source of truth when implementation language drifts away from it.
 
+Rules that code, tests and other libraries cite have stable ids in [Clauses](SPEC-CLAUSES.md). That file also resolves the older `Law n`, `Part N` and `§N.M` citations, which point at the 2026-09-02 spec and not at the section numbers in this document. [Compatibility](COMPATIBILITY.md) lists which versions of the related libraries this describes.
+
 The framework exists to make three ideas practical:
 
 - **Conveyance:** teach by example rather than by instruction.
@@ -213,11 +215,13 @@ If a thing only starts an action, perhaps it can also:
 
 The wrong response to the four-job rule is to pad a declaration with imaginary jobs. The right response is to redesign the object.
 
+Today the Compose registry derives the jobs it can prove (`Invite`, `Locate`, `Identify`, `Receive`) and credits every other job exactly as declared. It does not yet check a declared `Progress`, `Confirm` or `Interrupt` against the rendered object, so a padded declaration passes. That gap is tracked in [TODO](TODO.md); until it closes, the rule is only as honest as the declarations.
+
 ### Ambient is not a loophole
 
 `Employment.Ambient` is for things that are intentionally not operational: background, texture, atmosphere, illustration, breathing room, ornament, or other composition.
 
-The distinction matters because Conscience can tell the difference between:
+The distinction matters because Conscience can tell the difference between the two cases below. An Element that offers an Act has already declared that it works, so marking it `Ambient` contradicts itself; it is reported rather than exempted.
 
 ```text
 this working object accidentally does too little
@@ -369,7 +373,7 @@ The reference mapping gives these channels meanings, but the mapping is not a un
 
 A channel acquires meaning through repeated use inside a product.
 
-Hue may carry identity. Shape may carry state. Size may carry momentary importance. Another product may make a different coherent choice.
+Hue may carry identity. Shape may carry state. Size may carry momentary importance. Another product may make a different coherent choice. Color does not carry rank: which Act leads is the job of [Act emphasis](#11-act-emphasis-and-engineering-the-hero-moment).
 
 The important distinction is between:
 
@@ -384,6 +388,12 @@ consistent because a framework demanded visual order for its own sake
 ```
 
 Conveyance wants the first and has no use for the second.
+
+### Accessibility is not optional
+
+Channels are how a person perceives meaning, and some people perceive none of them visually. The Act model already knows an Act's consequence, gate, inverse and state, so it can describe all of them to assistive technology without anyone writing prose on the screen. Critical state must also stay legible without color alone.
+
+This is a requirement, not a description of what ships. The Compose binding currently emits no accessibility semantics, and `reducedMotion` is a host parameter that is not read from the operating system. See [`access.semantic-layer`](SPEC-CLAUSES.md#access.semantic-layer) and [TODO](TODO.md).
 
 ### Visual tension is allowed to work
 
@@ -409,7 +419,7 @@ Tertiary   next level
 Supporting lower-level Act
 ```
 
-The HTML analogy is useful: Heroic is the page title, then Primary, Secondary, and Tertiary descend like headings.
+The analogy is a conventional document outline: one title, then headings that descend. It is an analogy only; it does not depend on the HTML5 outline algorithm, which the HTML specification dropped.
 
 This hierarchy describes **Acts**, not the Employment of the Elements that happen to render them and not the current state of those Elements.
 
@@ -418,6 +428,8 @@ This hierarchy describes **Acts**, not the Employment of the Elements that happe
 A screen can present **at most one** Heroic Act.
 
 With zero or one visible Heroic declaration, every Act keeps its declared level.
+
+"Visible" means what the Compose registry currently sees on screen: an Element whose bounds are clipped away by scrolling does not count. A second Heroic scrolling into view therefore demotes the first, and scrolling it away restores it. That is the intended meaning of "this screen", and it is also why presentation reads `resolvedEmphasis()` and never the declaration.
 
 If two or more visible Acts claim Heroic, there is no unique title. The visible Act outline resolves one rung lower:
 
@@ -429,7 +441,9 @@ Tertiary   → Supporting
 Supporting → Supporting
 ```
 
-The declarations themselves are not changed. `act.emphasis` remains what the developer said; Compose derives the presented level with `resolvedEmphasis()`.
+`Supporting` is the floor, so under contention `Tertiary` and `Supporting` both present as `Supporting`; the ladder loses a distinction at the bottom rather than inventing a sixth level. The declarations themselves are not changed. `act.emphasis` remains what the developer said; Compose derives the presented level with `resolvedEmphasis()`.
+
+Every Act factory declares `Supporting` unless told otherwise, so emphasis is opt-in: an Act that says nothing claims nothing.
 
 Conscience reports the conflict as `HeroOfTheHill` and asks the developer to decide which Act actually owns the Heroic slot.
 
@@ -475,6 +489,8 @@ The Compose registry already knows, live:
 That gives Conscience enough evidence to reason about the surface as a system.
 
 ### Compact findings
+
+Conscience reports; it does not currently gate anything. Every finding it emits is a `Warning`. `Conscience.blocks()` exists for a caller that wants to fail a build, and no Gradle task or CI step in this repository calls it. To gate on it, call `Conscience.audit` over the registry's `auditFrame()` from a test.
 
 A lint finding should help without turning the build log into the manual:
 
@@ -537,6 +553,7 @@ Interruptible
 StatusReporter
 IdentityCarrier
 GateResolver
+Destination
 Locator
 Navigator
 GroupContainer
@@ -688,7 +705,12 @@ Confirm
 Warn
 Navigate
 Interrupt
+Receive
 ```
+
+Twelve jobs. `Receive` means the Element is where an Act's visible consequence lands; the registry derives it from consequence targets.
+
+The registry derives `Invite`, `Locate`, `Identify` and `Receive`. The other eight are declared.
 
 ## Appendix D — Reference consequences
 

@@ -1,5 +1,7 @@
 package com.hereliesaz.conveyance
 
+import kotlin.coroutines.cancellation.CancellationException
+
 /**
  * Something a person can do.
  *
@@ -39,10 +41,13 @@ class Act private constructor(
      * Whether this can be taken back.
      *
      * Entering is always reversible and needs no declared inverse, because the framework renders
-     * Return itself. A reversible destruction declares an inverse through [destroy]. A destruction
-     * that truly cannot be reversed must opt out explicitly through [destroyIrreversibly].
+     * Return itself. So is revealing: what was disclosed can be put away again, and nothing is lost
+     * by it. Everything else is reversible exactly when it declares an [inverse]. A reversible
+     * destruction declares one through [destroy]; a destruction that truly cannot be reversed must
+     * opt out explicitly through [destroyIrreversibly].
      */
-    val reversible: Boolean get() = inverse != null || consequence is Consequence.Enter
+    val reversible: Boolean
+        get() = inverse != null || consequence is Consequence.Enter || consequence is Consequence.Reveal
 
     /**
      * The inertia this act's motion carries, and therefore how costly it feels in the hand.
@@ -50,7 +55,11 @@ class Act private constructor(
      */
     val weight: Weight get() = Weight.of(consequence, scope, reversible)
 
-    /** The first unmet condition, or null when the world is ready. */
+    /**
+     * The first unmet condition, or null when the world is ready.
+     *
+     * A condition that cannot be evaluated counts as unmet (see [Gate.satisfied]).
+     */
     fun blockingGate(): Gate? = requires.firstOrNull { !it.satisfied }
 
     /** [ActState.Ready], or [ActState.Blocked] naming the gate and therefore its address. */
@@ -60,7 +69,12 @@ class Act private constructor(
      * Engage the act, reporting each state to [emit] as the same element passes through them.
      *
      * A blocked act does **not** fail and does not do nothing: it returns [ActState.Blocked], which
-     * is the binding's cue to escort the person to the gate's address.
+     * is the binding's cue to escort the person to the gate's address. That includes a gate whose
+     * condition throws.
+     *
+     * Work that throws is [Refusal.Interrupted]. Cancellation is not work failing, it is the caller
+     * leaving: [CancellationException] propagates, emits no terminal state, and leaves the
+     * coroutine free to end.
      *
      * @return the terminal state — Blocked, Settled, or Refused.
      */
@@ -71,9 +85,14 @@ class Act private constructor(
             return blocked
         }
         emit(ActState.Yielding())
-        val terminal = when (val outcome = runCatching { perform() }.getOrElse {
+        val outcome = try {
+            perform()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
             Outcome.Failed(Refusal.Interrupted)
-        }) {
+        }
+        val terminal = when (outcome) {
             Outcome.Done -> ActState.Settled
             is Outcome.Failed -> ActState.Refused(outcome.refusal)
         }
@@ -85,16 +104,23 @@ class Act private constructor(
 
     companion object {
 
-        /** More of what is already here becomes visible. */
+        /**
+         * More of what is already here becomes visible.
+         *
+         * Reveal is reversible without declaring anything ([Act.reversible]); [inverse] is for the
+         * case where putting it away is itself an act the person can take, and the binding should
+         * offer it.
+         */
         fun reveal(
             id: String,
             target: ElementId,
             requires: List<Gate> = emptyList(),
             emphasis: ActEmphasis = ActEmphasis.Supporting,
+            inverse: Act? = null,
             perform: suspend () -> Outcome = { Outcome.Done },
         ) = Act(
             ActId(id), Consequence.Reveal(target), Scope.Detail, requires,
-            inverse = null, emphasis = emphasis, perform = perform,
+            inverse = inverse, emphasis = emphasis, perform = perform,
         )
 
         /**
@@ -115,7 +141,12 @@ class Act private constructor(
             inverse = null, emphasis = emphasis, perform = perform,
         )
 
-        /** A new subject exists, in a named collection, having come out of this control. */
+        /**
+         * A new subject exists, in a named collection, having come out of this control.
+         *
+         * [inverse], when the world can take the creation back, must be a [destroy] of the same
+         * subject: anything else is not an undo of this.
+         */
         fun create(
             id: String,
             subject: SubjectId,
@@ -123,17 +154,30 @@ class Act private constructor(
             scope: Scope = Scope.Item,
             requires: List<Gate> = emptyList(),
             emphasis: ActEmphasis = ActEmphasis.Supporting,
+            inverse: Act? = null,
             perform: suspend () -> Outcome = { Outcome.Done },
-        ) = Act(
-            ActId(id), Consequence.Create(subject, into), scope, requires,
-            inverse = null, emphasis = emphasis, perform = perform,
-        )
+        ): Act {
+            if (inverse != null) {
+                val undoes = inverse.consequence
+                require(undoes is Consequence.Destroy && undoes.subject == subject) {
+                    "The inverse of creating $subject must destroy $subject; " +
+                        "${inverse.id} is a ${inverse.verb} of ${subjectOf(undoes) ?: "nothing"}."
+                }
+            }
+            return Act(
+                ActId(id), Consequence.Create(subject, into), scope, requires,
+                inverse = inverse, emphasis = emphasis, perform = perform,
+            )
+        }
 
         /**
          * Rule: destruction is reversible whenever the world provides an inverse.
          *
          * [inverse] is deliberately required here. The framework should force the designer to find
          * the respectful reversible construction instead of reaching for confirmation out of habit.
+         * It has to actually undo the destruction: a [create] or [alter] of the same [subject]
+         * (bringing it back, or restoring what changed), and not another destruction, which would
+         * make the act look reversible while moving further from the subject.
          *
          * Opt-out: when destruction is **actually irreversible**, use [destroyIrreversibly]. That is
          * not `inverse = null`; it is a separate declaration saying the stronger rule does not match
@@ -148,10 +192,21 @@ class Act private constructor(
             requires: List<Gate> = emptyList(),
             emphasis: ActEmphasis = ActEmphasis.Supporting,
             perform: suspend () -> Outcome = { Outcome.Done },
-        ) = Act(
-            ActId(id), Consequence.Destroy(subject, target), scope, requires,
-            inverse = inverse, emphasis = emphasis, perform = perform,
-        )
+        ): Act {
+            val restores = inverse.consequence
+            require(restores is Consequence.Create || restores is Consequence.Alter) {
+                "The inverse of destroying $subject must bring it back (create) or restore what " +
+                    "changed (alter); ${inverse.id} is a ${inverse.verb}."
+            }
+            require(subjectOf(restores) == subject) {
+                "The inverse of destroying $subject must act on $subject; " +
+                    "${inverse.id} acts on ${subjectOf(restores)}."
+            }
+            return Act(
+                ActId(id), Consequence.Destroy(subject, target), scope, requires,
+                inverse = inverse, emphasis = emphasis, perform = perform,
+            )
+        }
 
         /**
          * Explicit opt-out from reversible destruction.
@@ -204,5 +259,14 @@ class Act private constructor(
             ActId(id), Consequence.Send(subject, to), scope, requires,
             inverse = inverse, emphasis = emphasis, perform = perform,
         )
+
+        /** The subject a consequence is about, where it names one. */
+        private fun subjectOf(consequence: Consequence): SubjectId? = when (consequence) {
+            is Consequence.Create -> consequence.subject
+            is Consequence.Destroy -> consequence.subject
+            is Consequence.Alter -> consequence.subject
+            is Consequence.Send -> consequence.subject
+            is Consequence.Reveal, is Consequence.Enter -> null
+        }
     }
 }

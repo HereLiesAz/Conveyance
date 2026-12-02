@@ -1,5 +1,7 @@
 package com.hereliesaz.conveyance
 
+import kotlin.coroutines.cancellation.CancellationException
+
 /**
  * A condition standing between a person and an act — and, crucially, **an address**.
  *
@@ -17,7 +19,22 @@ class Gate(
 ) {
     init { require(id.isNotBlank()) { "A gate without an identity cannot be reported or audited." } }
 
-    val satisfied: Boolean get() = condition()
+    /**
+     * Whether the world currently meets this condition.
+     *
+     * A condition that throws is unmet, not an error: a world that cannot be read is not a world
+     * that is ready, and an act must never fail where it can escort. The person is carried to
+     * [livesAt], the one place a condition that will not answer can be dealt with. Cancellation is
+     * the exception — it belongs to whoever cancelled and is rethrown.
+     */
+    val satisfied: Boolean
+        get() = try {
+            condition()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            false
+        }
 
     override fun toString() = "Gate($id -> $livesAt, satisfied=$satisfied)"
 }
