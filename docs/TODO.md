@@ -69,14 +69,54 @@ May our elements be worthy people indeed.
 
 ### 7. Final documentation audit against the manifesto
 
-Do one final audit rather than another wholesale rewrite. Search for prescriptive language such as `exactly`, `only`, `never`, `must`, quotas, fixed channel meanings, and similar absolute claims. Classify each occurrence as one of:
+The audit was done as one pass rather than another wholesale rewrite: search for prescriptive language such as `exactly`, `only`, `never`, `must`, quotas, fixed channel meanings, and similar absolute claims, then classify each occurrence as one of:
 
-- [ ] genuinely generative rule;
-- [ ] model invariant;
-- [ ] reference-binding choice;
-- [ ] accidental AI authoritarianism.
+- **generative**: a rule that provokes invention, with a named exception;
+- **invariant**: a model invariant, whose violation makes the model incoherent;
+- **binding**: a reference-binding choice that another binding may make differently;
+- **accidental**: authoritarianism nobody chose. Delete these.
 
-Delete the last category. Preserve strong constraints that provoke invention, and pair legitimate exceptions with named semantic exceptions rather than generic suppression.
+- [x] Search and classify (table below).
+- [x] Delete the accidental absolutes in the documents this repository owns (README, framework, rules, getting started).
+- [ ] Delete the accidental absolutes in the Kotlin sources and KDoc. Handed to the core and compose owners, listed in [`HANDOFFS-C3.md`](HANDOFFS-C3.md). Tick this when each row marked "code" below is resolved.
+
+| Location | Absolute | Class | Status |
+|---|---|---|---|
+| Framework §11, Rules "Act emphasis", Appendix B | at most one Heroic | invariant | kept; the justification is now stated as an outline analogy rather than the HTML5 algorithm, and the visibility dependence is documented |
+| Rules "Act emphasis" | demote the whole screen one rung | binding | kept; the floor behavior (Tertiary and Supporting both resolve to Supporting) is now documented |
+| Framework §5, Rules "Employment", `Job.kt` | at least four jobs | generative | kept; documented as an underived creative constraint; the unverified-declaration gap is documented (see "Open" below) |
+| Rules "Employment" | "not a quota" | accidental (it is a numeric minimum) | docs fixed |
+| `Surface.kt` `Label` denylist | words rejected at construction | accidental | fixed in code: `Label` now refuses instruction forms, not words, and `Content` is the named opt-out |
+| README | "A confirmation dialog is not safety" | accidental (conflicts with `destroyIrreversibly`) | docs fixed |
+| `Reversal.kt` header | "there is no confirmation dialog and there cannot be one" | accidental (same conflict) | fixed in code; windows are keyed by scope and 0 when irreversible |
+| README | "A grammar with exceptions is not a grammar" | accidental (Framework §9 and Rules "Consequence motion" had already walked it back) | docs fixed |
+| `Grammar.kt` header | "means only its verb" | accidental (same) | code |
+| README | shape focuses, tones rank | accidental | docs fixed |
+| README | "You have no business handling words" | accidental (contradicted `Label` and the Twain rules) | docs fixed |
+| `Gate.kt` header | "livesAt ... not optional and never will be" | invariant, phrased as prophecy | code |
+| Framework §7 | no disabled look | binding | kept |
+| `ActState.kt` | "Never renders as reduced opacity" | binding | code (phrase as the reference binding's choice) |
+| `Channel.kt`, `Collection.kt` | twelve channels mapped one-to-one, "every channel already carries an assigned meaning" | binding, stated as a constitution, with no override hook | docs fixed; `Channel.kt` now says reference semantics; `Collection.kt:157` still says "every channel already carries an assigned meaning" (handoff). See [`channels.global-assignment`](SPEC-CLAUSES.md#channels.global-assignment) |
+| `Weight.kt` | weight "derived, never chosen" | binding | code |
+| `Act.kt` | factories take "exactly what its verb needs and nothing else" | accidental (`send` takes eight parameters) | code |
+| `Practice.kt` | Tell owed "exactly once ... never again" | generative | kept |
+| Rules "Destruction", `Act.kt` | `destroy` requires an inverse | generative, with a named opt-out | kept |
+| Framework §6, Rules "Continuity of place" | no root quota | generative (an anti-absolute) | kept |
+| Rules "Destruction" | "Ghost means one thing only" | invariant | kept |
+| `Place.from` required for entered places | | generative, with a named opt-out (`Place.root`) | kept |
+
+#### Open, found by the same audit
+
+These are claims the documents used to make that the code does not back. They are now stated honestly in the documents; each stays open until the code catches up.
+
+- [ ] A declared job is credited without evidence. Verify declared `Progress`, `Confirm` and `Interrupt` against the rendered element, or flag them as unverified in the finding.
+- [ ] Conscience is never run by the build. It now emits proven Errors as well as Warnings, and `Conscience.blocks()` says whether any Error exists; decide whether a product or this build should fail on it and wire it (see [Framework §12](CONVEYANCE-FRAMEWORK.md#12-conscience-is-a-design-critic-with-runtime-evidence)).
+- [ ] Accessibility semantics are not emitted by the Compose binding, and `reducedMotion` is not read from the operating system. See [`access.semantic-layer`](SPEC-CLAUSES.md#access.semantic-layer).
+- [ ] `Channel` is a fixed enum with no override hook, and nothing audits channel use; Rules "Visual channels" is guidance, not enforcement.
+- [ ] The downstream libraries still cite the 2026-09-02 spec by Law, Part and section number and still enforce retired clauses (`ambientBudget`, Primary quota). The citation list is in [Clauses](SPEC-CLAUSES.md#citations-found-in-the-downstream-repositories).
+- [ ] The `:conveyance-demo*` build is opt-in (`-Pconveyance.includeDemo=true`) and its CI job is non-blocking. The demo is pinned to released tags of the five composable-set libraries and `convey`, none of which has been shown to compile against this repository's HEAD. Make the job blocking once one has. See [Compatibility](COMPATIBILITY.md).
+- [ ] The Compose binding's `Residue` still sizes its window with the deprecated weight overload, so every destruction there gets the `Heavy` window (30 s) whatever its scope. It needs the destroying act, to call `Reversal.windowMillis(act)`.
+- [ ] No Gradle task, workflow or baseline has been run against these build changes (detekt over `src/commonMain`, `dokkaGenerate`, the CI jobs). The first run is the verification.
 
 ## After this pass
 

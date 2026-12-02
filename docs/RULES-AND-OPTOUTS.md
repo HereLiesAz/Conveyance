@@ -10,7 +10,9 @@ The rule and its exception belong together:
 >
 > The opt-out must say what the thing **is instead**. `ignore = true`, suppression annotations, and vague "custom" switches are not Conveyance vocabulary.
 
-When Conscience reports one of these rules, the build log stays short and links here for the reasoning, examples, ideas, and opt-out.
+When Conscience reports one of these rules, the build log stays short and links here for the reasoning, examples, ideas, and opt-out. A finding is an `Error` only when it is proven by the declarations or the live registry and prints the witness it stands on; anything inferred is a `Warning`. Nothing in the shipped build fails on either unless you call `Conscience.blocks()` yourself.
+
+The rules below have stable clause ids in [Clauses](SPEC-CLAUSES.md), which is also where older `Law n` citations are resolved.
 
 ---
 
@@ -20,29 +22,31 @@ When Conscience reports one of these rules, the build log stays short and links 
 
 `Employment.Working` requires at least four distinct `Job`s.
 
-The number is not a cleanliness quota. It is there to make a one-purpose object uncomfortable enough that the designer asks a more useful question: **what else could this thing already be doing?**
+The number is a creative constraint, not a measure of tidiness, and it is arbitrary in the way a sonnet's fourteen lines are. It is a fixed minimum with no derivation behind it: four is a chosen amount of discomfort. It exists to make a one-purpose object uncomfortable enough that the designer asks a more useful question: **what else could this thing already be doing?**
 
 A control that begins work can also report that work, carry its result, interrupt it, identify the subject, locate the person, become the destination of a consequence, or absorb another fragment of chrome that currently exists only to explain it.
 
-```kotlin
+~~~kotlin
 Employment.Working(
     Job.Invite,
     Job.Report,
     Job.Progress,
     Job.Interrupt,
 )
-```
+~~~
 
-The declaration is not the only source of jobs. Anything the live semantic graph can prove should be credited automatically rather than making the developer repeat it. Today the Compose registry derives, among others:
+The declaration is not the only source of jobs. Anything the live semantic graph can prove should be credited automatically rather than making the developer repeat it. Today the Compose registry derives exactly these:
 
-- `Invite` when an Element actually offers an Act;
+- `Invite` when an Element actually offers an Act, or is a Gate resolver;
+- `Locate` when it is a Gate resolver;
 - `Identify` when it carries a travelling identity token;
-- Gate-related `Invite` / `Locate` when it is a Gate resolver;
 - `Receive` when an Act's consequence actually targets that Element.
 
 `Job.Receive` is important because "this is where the consequence lands" is real work. An Element is defined by what it does, not by what somebody remembered to write in its Employment declaration.
 
-The framework does **not** automatically credit jobs such as `Progress`, `Confirm`, or `Interrupt` merely because an Act exists. Those only count when the rendered object actually does them. Otherwise the four-job constraint could satisfy itself without provoking any design work.
+The framework does **not** automatically credit jobs such as `Progress`, `Confirm`, or `Interrupt` merely because an Act exists. Those are yours to declare, and the intent is that they only be declared when the rendered object actually does them. Otherwise the four-job constraint could satisfy itself without provoking any design work.
+
+That intent is not yet enforced. A declared job is credited as declared and is not checked against what the Element renders, so declaring `Progress` and `Interrupt` on an Element that does neither satisfies the rule. Padding passes; it also defeats the point. The check is tracked in [TODO](TODO.md).
 
 Conscience reasons across the whole surface before complaining about isolated IdleWorkers. If three nearby two-job objects collectively describe one richer object, the useful finding is not three tickets. It is a consolidation suggestion. If that pattern matches something the SDK already offers, Conscience can name the replacement directly—for example `Offer`, `Form`, `Collection`, or `Places`.
 
@@ -50,11 +54,11 @@ Conscience reasons across the whole surface before complaining about isolated Id
 
 Use `Employment.Ambient` when the thing is intentionally **not operational**: ground, texture, atmosphere, breathing room, ornament, illustration, or another presence whose purpose would be distorted by inventing fake jobs.
 
-```kotlin
+~~~kotlin
 Employment.Ambient
-```
+~~~
 
-`Ambient` does not mean "ignore the four-job rule." It says: **this is not a working element.**
+`Ambient` does not mean "ignore the four-job rule." It says: **this is not a working element.** An Ambient Element that also offers an Act, or that the registry derives an `Invite` for, is contradicting itself, and Conscience reports that as an `AmbientThatWorks` error rather than honoring the exemption.
 
 ---
 
@@ -62,7 +66,12 @@ Employment.Ambient
 
 ### Rule — chrome does not narrate obvious mechanics
 
-`Label` rejects instructional filler such as `tap`, `click`, `press`, `swipe`, `drag`, `select`, `choose`, `please`, `simply`, and `just`.
+`Label` refuses text that instructs the person in operating the interface. Two things count:
+
+- a politeness or minimising word: `please`, `simply`;
+- a gesture verb (`tap`, `click`, `press`, `swipe`, `drag`, `select`, `choose`) used as an instruction: alone, pointing at the interface (`Tap here`, `Choose a recipient`, `Swipe left`, `Press and hold`), or governed into one (`just tap`, `you can click`).
+
+Words are split on anything that is not a letter, digit or apostrophe, so a hyphen, a bracket or a non-breaking space does not hide one: `(tap)` and `Tap-to-pay` are read as `tap` and `tap to pay`. The same words doing something else pass: `Press releases`, `Select all`, `Just now`, `Just Eat`, `Selected`. This is a heuristic over the unambiguous forms, not a copy editor; it cannot recognise every way of telling someone how a screen works.
 
 The point is not banning words. The point is trusting the person. If an affordance only works after the interface says "tap here", the sentence is usually repairing a design failure in prose.
 
@@ -72,7 +81,7 @@ Labels may be strange, funny, terse, verbose, conversational, profane, poetic, o
 
 Documentation, user-authored text, narrative copy, necessary warnings, help, prose, and other material whose purpose is genuinely to be read are content. Do not model them as chrome merely because they appear on a screen.
 
-The opt-out says what the text **is instead**: content.
+The opt-out says what the text **is instead**: construct it as `Content("Select all")` instead of `Label("Select all")`. Nothing checks `Content`, because there is nothing about it to check.
 
 ---
 
@@ -82,9 +91,9 @@ The opt-out says what the text **is instead**: content.
 
 A navigated place is made with `Place.from(...)`. Its origin is the element it grows out of and returns toward.
 
-```kotlin
+~~~kotlin
 Place.from("invoice.detail", origin = invoiceRow)
-```
+~~~
 
 This is not a demand for one visual transition style. It is a demand that navigation preserve a relationship the person can learn instead of teleporting them and rebuilding the lost map with breadcrumbs.
 
@@ -92,9 +101,9 @@ This is not a demand for one visual transition style. It is a demand that naviga
 
 Use `Place.root(...)` when there genuinely is no visual antecedent: an application entry point, restored entry, external/deep-link entry, or another true beginning.
 
-```kotlin
+~~~kotlin
 Place.root("home")
-```
+~~~
 
 There is no universal root quota. A product can have several genuine beginnings. `Root` says **this journey begins here**; it is not continuity with enforcement switched off.
 
@@ -106,9 +115,9 @@ There is no universal root quota. A product can have several genuine beginnings.
 
 A `Gate` carries `livesAt`. When an Act is blocked, the interface can escort the person toward something they can actually do instead of greying out the control and abandoning them.
 
-```kotlin
+~~~kotlin
 Gate("recipient.chosen", livesAt = recipientField) { recipient != null }
-```
+~~~
 
 Conscience reports a Gate whose declared resolver is absent because the model promised a route that the rendered surface did not provide.
 
@@ -124,16 +133,16 @@ The exception is not a Gate with a fake address. It says: **there is no availabl
 
 ### Rule — destruction is reversible whenever reality permits it
 
-Use `Act.destroy(...)`; its inverse is mandatory.
+Use `Act.destroy(...)`; its inverse is mandatory. The window the residue stays recoverable is derived from the destruction's scope (`Detail`, `Item`, `Collection`, `Everything`: 4, 10, 30 and 60 seconds by default), not from its weight, and a product that knows better tunes it through `Reversal.Windows`.
 
-```kotlin
+~~~kotlin
 Act.destroy(
     id = "document.delete",
     subject = document,
     target = collection,
     inverse = restore,
 )
-```
+~~~
 
 The pressure is intentional. Before introducing confirmation friction, look for undo, recovery, staging, a Ghost, delayed commitment, or another construction that lets the person act without being treated as a likely mistake.
 
@@ -158,15 +167,15 @@ The pressure is intentional. Before introducing confirmation friction, look for 
 
 When the actual consequence has no meaningful inverse, say so explicitly.
 
-```kotlin
+~~~kotlin
 Act.destroyIrreversibly(
     id = "submission.finalise",
     subject = submission,
     target = destination,
 )
-```
+~~~
 
-Examples include legal submissions, physical effects, or external operations the product cannot restore. The separate factory keeps the exception visible to weight, audits, and bindings without weakening normal destruction.
+Examples include legal submissions, physical effects, or external operations the product cannot restore. An irreversible destruction has no recovery window: `Reversal.windowMillis(act)` is 0, because there is no residue to hold open. The separate factory keeps the exception visible to weight, audits, and bindings without weakening normal destruction.
 
 ---
 
@@ -174,59 +183,59 @@ Examples include legal submissions, physical effects, or external operations the
 
 ### Rule — the Act hierarchy has one title
 
-Every Act declares a functional emphasis level:
+Every Act has a functional emphasis level. Each `Act` factory defaults to `Supporting`, so an Act that says nothing claims nothing; declare a higher level only when the Act earns it:
 
-```kotlin
+~~~kotlin
 ActEmphasis.Heroic
 ActEmphasis.Primary
 ActEmphasis.Secondary
 ActEmphasis.Tertiary
 ActEmphasis.Supporting
-```
+~~~
 
 This is an **Act hierarchy**, not Employment and not UI state. It says how much functional prominence an Act deserves relative to the other Acts on the current screen.
 
-The closest analogy is an HTML document outline:
+The closest analogy is a conventional document outline (not the HTML5 outline algorithm, which the HTML specification dropped):
 
-```text
+~~~text
 Heroic      ≈ title
 Primary     ≈ h1
 Secondary   ≈ h2
 Tertiary    ≈ h3
 Supporting  ≈ lower-order action
-```
+~~~
 
 A screen may present **at most one Heroic Act**.
 
 If zero or one visible Act claims Heroic, every Act keeps its declared level.
 
-If two or more visible Acts claim Heroic, the screen resolves the entire hierarchy one rung lower:
+If two or more visible Acts claim Heroic, the screen resolves the entire hierarchy one rung lower. "Visible" is what the Compose registry currently sees: an Element clipped away by scrolling does not count, so a second Heroic scrolling into view demotes the first until it scrolls out.
 
-```text
+~~~text
 Heroic      → Primary
 Primary     → Secondary
 Secondary   → Tertiary
 Tertiary    → Supporting
 Supporting  → Supporting
-```
+~~~
 
-That demotion is not punishment and it does not mutate the Acts. It is a pure consequence of there being no unique title. Two things cannot both occupy the single highest place in the outline, so neither is rendered as the hero moment and every lower relationship shifts with them.
+That demotion is not punishment and it does not mutate the Acts. It is a pure consequence of there being no unique title. Two things cannot both occupy the single highest place in the outline, so neither is rendered as the hero moment and each level shifts down one rung. Because `Supporting` is the floor, `Tertiary` and `Supporting` both present as `Supporting` while the contention lasts; the ladder loses a distinction at the bottom rather than inventing a level.
 
-```kotlin
+~~~kotlin
 val publish = Act.send(
     id = "release.publish",
     subject = release,
     to = store,
     emphasis = ActEmphasis.Heroic,
 )
-```
+~~~
 
 In Compose:
 
-```kotlin
+~~~kotlin
 act.emphasis             // declared functional level
 scope.resolvedEmphasis() // level after current-screen hierarchy is resolved
-```
+~~~
 
 A theme may map those levels onto whatever combination of typography, shape, motion, space, colour, haptics, sound, or surrounding response belongs to that product. Conveyance defines the hierarchy, not the costume.
 
@@ -268,7 +277,7 @@ Hue, chroma, shape, size, elevation, opacity, typography, density, motion, hapti
 
 Meaning comes from the grammar a product establishes through repeated use.
 
-Conveyance ships a reference `Channel` mapping because examples and audits need a vocabulary. It is not a tailoring specification. A product may replace that mapping with another coherent grammar.
+Conveyance ships a reference `Channel` mapping because examples and audits need a vocabulary. It is not a tailoring specification, and no audit enforces it: nothing in the SDK checks which channel an Element uses. A product is free to establish another coherent grammar, and it does so in its own design system, since `Channel.carries` is a fixed value of the reference enum rather than a hook.
 
 H2G2-style identity hues are a canonical example: hue answers **who/what is this?**, while another channel can carry state, importance, or consequence.
 
@@ -280,7 +289,7 @@ A visual property may be carrying identity, content, atmosphere, brand language,
 
 The opt-out is not "randomness is allowed." It says: **this channel is intentionally saying something else.**
 
-Accessibility requirements still apply regardless of the chosen grammar.
+Accessibility requirements still apply regardless of the chosen grammar ([`access.semantic-layer`](SPEC-CLAUSES.md#access.semantic-layer)). The Compose binding does not yet emit accessibility semantics, so this is a requirement on the product today, not a guarantee of the SDK.
 
 ---
 
@@ -306,11 +315,11 @@ Conscience should prefer relational findings over isolated findings whenever it 
 
 Given:
 
-```text
+~~~text
 save.button   → Invite + Interrupt
 save.spinner  → Progress
 save.success  → Confirm
-```
+~~~
 
 three separate IdleWorker warnings are less useful than recognizing one fragmented action lifecycle—but only when the framework can establish that all three fragments really belong to Save.
 
@@ -318,35 +327,35 @@ The runtime registry already knows element jobs, offered Acts, Gates, geometry, 
 
 The current architecture is:
 
-```text
+~~~text
 observed jobs + semantic graph facts + proven composition relations
         ↓
 BehavioralRole + known relations
         ↓
 available Conveyance construction
-```
+~~~
 
 Current roles include `ActionSource`, `ProgressReporter`, `CompletionReporter`, `Interruptible`, `StatusReporter`, `IdentityCarrier`, `GateResolver`, `Destination`, `Locator`, `Navigator`, and `GroupContainer`.
 
 For an `Offer` recommendation, the relation matters as much as the roles:
 
-```text
+~~~text
 ActionSource(save)
 + ProgressReporter(lifecycleAct = save)
 + CompletionReporter(lifecycleAct = save)
 + Interruptible(save)
 → one proven action lifecycle
 → Offer
-```
+~~~
 
 The superficially similar case does **not** qualify:
 
-```text
+~~~text
 ActionSource(save)
 + nearby ProgressReporter(unknown lifecycle)
 + nearby CompletionReporter(unknown lifecycle)
 ↛ Offer
-```
+~~~
 
 Likewise, two distinct offered Acts are never collapsed into one `Offer` lifecycle merely because their combined jobs happen to fill the recipe.
 

@@ -4,6 +4,8 @@
 
 This document describes the SDK. The [manifesto](../README.md) is the source of the philosophy and remains the source of truth when implementation language drifts away from it.
 
+Rules that code, tests and other libraries cite have stable ids in [Clauses](SPEC-CLAUSES.md). That file also resolves the older `Law n`, `Part N` and `§N.M` citations, which point at the 2026-09-02 spec and not at the section numbers in this document. [Compatibility](COMPATIBILITY.md) lists which versions of the related libraries this describes.
+
 The framework exists to make three ideas practical:
 
 - **Conveyance:** teach by example rather than by instruction.
@@ -50,14 +52,14 @@ Conveyance closes that gap by giving the action a semantic model.
 
 The central noun is `Act`:
 
-```kotlin
+~~~kotlin
 val publish = Act.send(
     id = "release.publish",
     subject = release,
     to = store,
     emphasis = ActEmphasis.Heroic,
 )
-```
+~~~
 
 An Act knows:
 
@@ -105,14 +107,14 @@ What visibly changes when an Act succeeds, and where.
 
 The core consequence classes are:
 
-```text
+~~~text
 Reveal   more of what is already here becomes visible
 Enter    the person goes into a Place
 Create   a new Subject exists in a named destination
 Destroy  a Subject ceases
 Alter    a Subject changes in place
 Send     a Subject leaves toward a destination
-```
+~~~
 
 These classes are semantic. They are not animation names.
 
@@ -134,13 +136,13 @@ Why an Element is present.
 
 The functional hierarchy of Acts on a screen:
 
-```kotlin
+~~~kotlin
 ActEmphasis.Heroic
 ActEmphasis.Primary
 ActEmphasis.Secondary
 ActEmphasis.Tertiary
 ActEmphasis.Supporting
-```
+~~~
 
 This is semantic information about an Act's role in the interaction. It is not Employment, UI state, color, shape, size, or an animation preset.
 
@@ -150,27 +152,27 @@ This is semantic information about an Act's role in the interaction. It is not E
 
 A common interface fragments one action into several unrelated objects:
 
-```text
+~~~text
 button → spinner → toast → error banner
-```
+~~~
 
 That fragmentation makes the person repeatedly rediscover which object is talking about which action.
 
 Conveyance prefers continuous identity:
 
-```text
+~~~text
 Ready → Blocked / Yielding → Settled / Refused
-```
+~~~
 
 The same offered thing can invite, work, report, fail, retry, interrupt, and carry consequence.
 
 This is the purpose of `Offer`:
 
-```kotlin
+~~~kotlin
 Offer(save) {
     // content renders this ActScope in its current state
 }
-```
+~~~
 
 The Act keeps its own declaration in `act.emphasis`. Compose can ask `resolvedEmphasis()` for the level the current visible Act hierarchy can actually present.
 
@@ -188,14 +190,14 @@ That does not justify an unrelated global spinner. It means the process has beco
 
 `Employment.Working` requires at least four distinct jobs.
 
-```kotlin
+~~~kotlin
 Employment.Working(
     Job.Invite,
     Job.Report,
     Job.Progress,
     Job.Interrupt,
 )
-```
+~~~
 
 The point is not tidy screens or fewer objects for their own sake. The point is to force one-purpose fragments to be reconsidered.
 
@@ -213,21 +215,23 @@ If a thing only starts an action, perhaps it can also:
 
 The wrong response to the four-job rule is to pad a declaration with imaginary jobs. The right response is to redesign the object.
 
+Today the Compose registry derives the jobs it can prove (`Invite`, `Locate`, `Identify`, `Receive`) and credits every other job exactly as declared. It does not yet check a declared `Progress`, `Confirm` or `Interrupt` against the rendered object, so a padded declaration passes. That gap is tracked in [TODO](TODO.md); until it closes, the rule is only as honest as the declarations.
+
 ### Ambient is not a loophole
 
 `Employment.Ambient` is for things that are intentionally not operational: background, texture, atmosphere, illustration, breathing room, ornament, or other composition.
 
-The distinction matters because Conscience can tell the difference between:
+The distinction matters because Conscience can tell the difference between the two cases below. An Element that offers an Act has already declared that it works, so marking it `Ambient` contradicts itself; it is reported rather than exempted.
 
-```text
+~~~text
 this working object accidentally does too little
-```
+~~~
 
 and
 
-```text
+~~~text
 this object is intentionally not trying to work
-```
+~~~
 
 Employment answers why an Element is present. Act emphasis answers what an Act does for the interaction. Neither derives from the other.
 
@@ -237,13 +241,13 @@ Employment answers why an Element is present. Act emphasis answers what an Act d
 
 Navigation should preserve relationships where relationships exist.
 
-```kotlin
+~~~kotlin
 val detail = Place.from(
     id = "invoice.detail",
     origin = invoiceRow,
     subject = invoice,
 )
-```
+~~~
 
 The origin tells the binding what the new Place is related to. A reference binding may render that relationship as growth, morphing, movement, shared identity, or another treatment.
 
@@ -251,9 +255,9 @@ The rule is not "every navigation must use one animation." The rule is that the 
 
 ### Real beginnings are roots
 
-```kotlin
+~~~kotlin
 Place.root("home")
-```
+~~~
 
 A root says there is no antecedent because this journey actually begins here. There is no universal one-root budget; applications, restored sessions, external entry, and deep links may produce several legitimate beginnings.
 
@@ -263,12 +267,12 @@ A root says there is no antecedent because this journey actually begins here. Th
 
 A Gate is a promise that the framework knows where the person can do something about a blocked condition.
 
-```kotlin
+~~~kotlin
 val recipientChosen = Gate(
     id = "recipient.chosen",
     livesAt = recipientField,
 ) { recipient != null }
-```
+~~~
 
 When an Act is blocked, a binding can resist at the point of contact and escort toward the resolver instead of silently doing nothing or greying out the action.
 
@@ -282,7 +286,7 @@ That distinction is more useful than a universal ban on disabled-looking things.
 
 Ordinary destruction requires an inverse:
 
-```kotlin
+~~~kotlin
 val restore = Act.create(
     id = "document.restore",
     subject = document,
@@ -295,19 +299,19 @@ val delete = Act.destroy(
     target = collection,
     inverse = restore,
 )
-```
+~~~
 
 That pressure exists because undo, staging, recovery, and residue are usually more respectful than repeatedly asking a person whether they meant what they just chose.
 
 When reality genuinely provides no inverse, use the named exception:
 
-```kotlin
+~~~kotlin
 Act.destroyIrreversibly(
     id = "submission.finalise",
     subject = submission,
     target = authority,
 )
-```
+~~~
 
 The API preserves the distinction rather than weakening `destroy` to accept `null` everywhere.
 
@@ -350,7 +354,7 @@ This is one reason physics- and spring-oriented motion systems are useful: their
 
 Conveyance has a reference `Channel` vocabulary for examples and analysis:
 
-```text
+~~~text
 Position
 Size
 Shape
@@ -363,27 +367,33 @@ Density
 Motion
 Haptics
 Sound
-```
+~~~
 
 The reference mapping gives these channels meanings, but the mapping is not a universal aesthetic constitution.
 
 A channel acquires meaning through repeated use inside a product.
 
-Hue may carry identity. Shape may carry state. Size may carry momentary importance. Another product may make a different coherent choice.
+Hue may carry identity. Shape may carry state. Size may carry momentary importance. Another product may make a different coherent choice. Color does not carry rank: which Act leads is the job of [Act emphasis](#11-act-emphasis-and-engineering-the-hero-moment).
 
 The important distinction is between:
 
-```text
+~~~text
 consistent because the product has taught this relationship
-```
+~~~
 
 and
 
-```text
+~~~text
 consistent because a framework demanded visual order for its own sake
-```
+~~~
 
 Conveyance wants the first and has no use for the second.
+
+### Accessibility is not optional
+
+Channels are how a person perceives meaning, and some people perceive none of them visually. The Act model already knows an Act's consequence, gate, inverse and state, so it can describe all of them to assistive technology without anyone writing prose on the screen. Critical state must also stay legible without color alone.
+
+This is a requirement, not a description of what ships. The Compose binding currently emits no accessibility semantics, and `reducedMotion` is a host parameter that is not read from the operating system. See [`access.semantic-layer`](SPEC-CLAUSES.md#access.semantic-layer) and [TODO](TODO.md).
 
 ### Visual tension is allowed to work
 
@@ -401,15 +411,15 @@ A sharp object among rounded ones may communicate risk, fracture, interruption, 
 
 `ActEmphasis` replaces the old binary keystone idea with a functional outline:
 
-```text
+~~~text
 Heroic     title-level Act
 Primary    leading Act
 Secondary  next level
 Tertiary   next level
 Supporting lower-level Act
-```
+~~~
 
-The HTML analogy is useful: Heroic is the page title, then Primary, Secondary, and Tertiary descend like headings.
+The analogy is a conventional document outline: one title, then headings that descend. It is an analogy only; it does not depend on the HTML5 outline algorithm, which the HTML specification dropped.
 
 This hierarchy describes **Acts**, not the Employment of the Elements that happen to render them and not the current state of those Elements.
 
@@ -419,17 +429,21 @@ A screen can present **at most one** Heroic Act.
 
 With zero or one visible Heroic declaration, every Act keeps its declared level.
 
+"Visible" means what the Compose registry currently sees on screen: an Element whose bounds are clipped away by scrolling does not count. A second Heroic scrolling into view therefore demotes the first, and scrolling it away restores it. That is the intended meaning of "this screen", and it is also why presentation reads `resolvedEmphasis()` and never the declaration.
+
 If two or more visible Acts claim Heroic, there is no unique title. The visible Act outline resolves one rung lower:
 
-```text
+~~~text
 Heroic     → Primary
 Primary    → Secondary
 Secondary  → Tertiary
 Tertiary   → Supporting
 Supporting → Supporting
-```
+~~~
 
-The declarations themselves are not changed. `act.emphasis` remains what the developer said; Compose derives the presented level with `resolvedEmphasis()`.
+`Supporting` is the floor, so under contention `Tertiary` and `Supporting` both present as `Supporting`; the ladder loses a distinction at the bottom rather than inventing a sixth level. The declarations themselves are not changed. `act.emphasis` remains what the developer said; Compose derives the presented level with `resolvedEmphasis()`.
+
+Every Act factory declares `Supporting` unless told otherwise, so emphasis is opt-in: an Act that says nothing claims nothing.
 
 Conscience reports the conflict as `HeroOfTheHill` and asks the developer to decide which Act actually owns the Heroic slot.
 
@@ -476,14 +490,18 @@ That gives Conscience enough evidence to reason about the surface as a system.
 
 ### Compact findings
 
+Conscience reports. It does not gate anything on its own: nothing in this repository calls `Conscience.blocks()`, so no Gradle task or CI step fails on a finding. To gate, call `Conscience.audit` over the registry's `auditFrame()` from a test and assert `!Conscience.blocks(findings)`.
+
+Severity is evidence, not mood. A finding is an `Error` only when it is `Proven` by the declarations or the live registry and prints the witness it stands on: a gate whose resolver is not composed, an Act offered by nothing that is composed, an element declared `Ambient` that offers an Act, a place whose origin is not on the surface, a census that counts more elements than exist. A finding that rests on inference (a consolidation suggestion, a crowded surface, an under-employed element, a contested hero) is a `Warning`. A build that fails on a guess teaches developers the framework lies, so an inference never becomes an Error. `Conscience.blocks()` is true exactly when an Error exists.
+
 A lint finding should help without turning the build log into the manual:
 
-```text
+~~~text
 [Warning] IdleWorker at invoice
 Found: invoice.send is doing 2 jobs
 Try: Reimagine it until it honestly does four jobs. Enrich interface objects.
 Examples, ideas, and opt-out: https://github.com/HereLiesAz/Conveyance/blob/main/docs/RULES-AND-OPTOUTS.md#employment
-```
+~~~
 
 The linked documentation contains the reasoning, examples, and semantic opt-out.
 
@@ -491,25 +509,25 @@ The linked documentation contains the reasoning, examples, and semantic opt-out.
 
 Suppose a surface contains:
 
-```text
+~~~text
 save.button   → Invite + Interrupt
 save.spinner  → Progress
 save.success  → Confirm
-```
+~~~
 
 Three IdleWorker warnings are technically correct and practically unhelpful.
 
 The better diagnosis is:
 
-```text
+~~~text
 these are three fragments of one action lifecycle
-```
+~~~
 
 and, because the SDK already has a construction for that lifecycle:
 
-```text
+~~~text
 replace them with one Offer
-```
+~~~
 
 `ConsolidationAdvisor` is the recommendation layer for this kind of finding.
 
@@ -519,17 +537,17 @@ The recommendation engine does not map raw job sets directly to component names.
 
 Its current architecture is:
 
-```text
+~~~text
 observed facts and jobs
         ↓
 BehavioralRole
         ↓
 SDK construction
-```
+~~~
 
 The current behavioral vocabulary includes:
 
-```text
+~~~text
 ActionSource
 ProgressReporter
 CompletionReporter
@@ -537,20 +555,21 @@ Interruptible
 StatusReporter
 IdentityCarrier
 GateResolver
+Destination
 Locator
 Navigator
 GroupContainer
-```
+~~~
 
 For example:
 
-```text
+~~~text
 ActionSource
 + ProgressReporter
 + CompletionReporter
 + Interruptible
 → Offer
-```
+~~~
 
 The SDK-owned recipes currently describe `Offer`, `Form`, `Collection`, and `Places` through these roles. Raw-job matching remains as a compatibility fallback for custom recipes that have not adopted behavioral roles yet.
 
@@ -636,7 +655,7 @@ A strict-looking rule that only preserves order is worse than no rule at all.
 
 ## Appendix A — Core types
 
-```text
+~~~text
 Act
 ActEmphasis
 ActState
@@ -662,21 +681,21 @@ SubjectId
 Surface
 Verb
 Weight
-```
+~~~
 
 ## Appendix B — Act emphasis
 
-```text
+~~~text
 Heroic      title-level Act; at most one visible per screen
 Primary     leading Act
 Secondary   next level
 Tertiary    next level
 Supporting  lower-level Act; demotion floor
-```
+~~~
 
 ## Appendix C — Employment jobs
 
-```text
+~~~text
 Invite
 Report
 Locate
@@ -688,18 +707,23 @@ Confirm
 Warn
 Navigate
 Interrupt
-```
+Receive
+~~~
+
+`Job.count` is the number of jobs and `Job.glossary()` lists each with its meaning; the enum is the source of truth and this appendix is what gets checked against it. `Receive` means the Element is where an Act's visible consequence lands; the registry derives it from consequence targets.
+
+The registry derives `Invite`, `Locate`, `Identify` and `Receive`. The other eight are declared.
 
 ## Appendix D — Reference consequences
 
-```text
+~~~text
 Reveal
 Enter
 Create
 Destroy
 Alter
 Send
-```
+~~~
 
 ## Appendix E — Documentation relationship
 

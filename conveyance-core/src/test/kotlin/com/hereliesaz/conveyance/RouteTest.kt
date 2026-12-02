@@ -102,9 +102,13 @@ class RouteTest {
         assertEquals("chosen", step.gate.id)
     }
 
-    /** A dead end is the last resort, not the first: a way through elsewhere still wins. */
+    /**
+     * A goal needs all of its gates. One that has nothing behind it cannot be finished however
+     * many of the others can be opened, so the answer is the hole, not a confident escort toward
+     * work that will not complete the job.
+     */
     @Test
-    fun `a dead end does not stop the search`() {
+    fun `one stranded gate strands the goal even when another gate has an opener`() {
         val opener = act("choose")
         val goal = act(
             "send",
@@ -112,16 +116,63 @@ class RouteTest {
             gate("chosen", there, open = false),
         )
 
-        val step = assertIs<Step.Do>(Route.from(goal) { if (it == there) opener else null })
-        assertSame(opener, step.act)
+        val step = assertIs<Step.Stranded>(Route.from(goal) { if (it == there) opener else null })
+        assertEquals("nowhere", step.gate.id)
+    }
+
+    @Test
+    fun `a stranded gate behind an opener strands the goal too`() {
+        val middle = act("choose", gate("signed in", further, open = false))
+        val goal = act("send", gate("chosen", there, open = false))
+
+        val step = assertIs<Step.Stranded>(Route.from(goal) { if (it == there) middle else null })
+        assertEquals("signed in", step.gate.id)
+    }
+
+    /** Nothing makes gate ids unique, so two conditions with one name are still two conditions. */
+    @Test
+    fun `two different gates sharing an id are both searched`() {
+        val opener = act("choose")
+        val first = gate("same", there, open = false)
+        val second = gate("same", further, open = false)
+        val goal = act("send", first, second)
+
+        val step = assertIs<Step.Stranded>(Route.from(goal) { if (it == there) opener else null })
+        assertSame(second, step.gate, "The second gate has no opener; its name must not hide it behind the first.")
+    }
+
+    @Test
+    fun `the same gate reached twice is searched once`() {
+        val shared = gate("signed in", further, open = false)
+        val root = act("sign in")
+        val left = act("left", shared)
+        val right = act("right", shared)
+        val goal = act(
+            "send",
+            gate("a", ElementId("a"), open = false),
+            gate("b", ElementId("b"), open = false),
+        )
+        var lookups = 0
+
+        val step = assertIs<Step.Do>(
+            Route.from(goal) {
+                when (it) {
+                    ElementId("a") -> left
+                    ElementId("b") -> right
+                    further -> root.also { lookups++ }
+                    else -> null
+                }
+            },
+        )
+        assertSame(root, step.act)
+        assertEquals(1, lookups)
     }
 
     /** Two gates that need each other terminate, because a product can be wrong. */
     @Test
     fun `a circular prerequisite does not hang`() {
-        lateinit var second: Act
         val first = act("first", gate("b", ElementId("b"), open = false))
-        second = act("second", gate("a", ElementId("a"), open = false))
+        val second = act("second", gate("a", ElementId("a"), open = false))
         val goal = act("goal", gate("a", ElementId("a"), open = false))
 
         val step = Route.from(goal) {

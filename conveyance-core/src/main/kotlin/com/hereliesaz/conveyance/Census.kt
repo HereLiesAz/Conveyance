@@ -29,7 +29,14 @@ data class Census(
     val inviting: Int,
     /** Elements carrying the subject matter: identifying, reporting, showing a value. */
     val content: Int,
-    /** Elements deliberately doing nothing, and budgeted for it. */
+    /**
+     * Elements declared [Employment.Ambient]: deliberately not working.
+     *
+     * Counted per surface so that a screen made mostly of ornament says so ([ambientShare]). There is
+     * no quota behind the number and none is implied: how much ground and texture a composition
+     * wants is not a count's to judge. What Ambient may not do is work, and an ambient element that
+     * offers an act is reported by Conscience as `AmbientThatWorks`, not counted here as ornament.
+     */
     val ambient: Int,
     /** Offered, but with nothing on screen to reach it by. */
     val unreachable: List<ActId> = emptyList(),
@@ -48,12 +55,27 @@ data class Census(
     val contested: List<ElementId> = emptyList(),
 ) {
     /**
-     * Elements that are neither an invitation nor the subject matter.
+     * Elements that are neither an invitation nor the subject matter nor ornament.
      *
      * Borders, labels about labels, decorative rules, status text nothing acts on. Not automatically
      * wrong — some of it is legitimately load-bearing — but every one of them owes an answer.
+     *
+     * Never negative. A census whose categories add up to more than [elements] has counted an
+     * element twice, and that is reported through [overcounted], not hidden by the clamp here.
      */
     val chrome: Int get() = (elements - inviting - content - ambient).coerceAtLeast(0)
+
+    /**
+     * How many more elements the categories claim than there are.
+     *
+     * Inviting, content and ambient are meant to partition the elements, with chrome the rest. When
+     * they do not, some element was counted as two things — typically both inviting and content —
+     * and every ratio derived from the census is wrong by that much. 0 for a coherent census.
+     */
+    val overcounted: Int get() = (inviting + content + ambient - elements).coerceAtLeast(0)
+
+    /** The fraction of the surface that is ornament, or 0 on an empty surface. A statistic, not a limit. */
+    val ambientShare: Float get() = if (elements == 0) 0f else ambient.toFloat() / elements
 
     /**
      * The ratio worth watching.
@@ -87,6 +109,9 @@ data class Census(
          * struck without loss, and no counter can tell which of these could be struck — only a
          * person can. Crossing this line means the surface owes an explanation, not that it is
          * wrong.
+         *
+         * Four is a judgement, not a measurement: nothing was fitted to produce it. It reads as
+         * "more than four scaffolding elements for every thing a person can do".
          */
         const val CROWDED = 4f
     }

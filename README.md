@@ -6,9 +6,10 @@
 **By Az ([@HereLiesAz](https://github.com/HereLiesAz))**
 
 > This is the philosophy. To see it implemented as a Kotlin Multiplatform SDK, start with
-> **[Getting Started](docs/GETTING-STARTED.md)** — a working screen in about ten minutes — or go
-> straight to the **[full spec](docs/CONVEYANCE-FRAMEWORK.md)** for how every law and audit is
-> precisely defined.
+> **[Getting Started](docs/GETTING-STARTED.md)**, or go straight to the
+> **[framework](docs/CONVEYANCE-FRAMEWORK.md)** and its **[rules and opt-outs](docs/RULES-AND-OPTOUTS.md)**
+> for how each rule and audit is defined. The numbered **[clauses](docs/SPEC-CLAUSES.md)**
+> are what code and other libraries cite.
 
 ---
 
@@ -22,11 +23,11 @@ How wonderful is that, having near-superhuman powers? What a gift!
 
 And, more often than you know, it *is* a gift. Someone conspired to give you that moment. It wasn't easy, making everything feel *so easy.* Authorities on inter-generational relationships call it a mother's intuition. In law enforcement, they call it entrapment. In poker, they call it beginner's luck. In design, it's called *conveyance*. And it means you've been set-up and manipulated to specific responses, no matter what you call it. Not easy at all! But that you got to feel like it was—absolutely worth all the planning it took.
 
-Where that sort of manipulation has the opportunity to be completely positive is in interactive design. Not every example allows someone to interact with the thing that is designed, so designers in fields where interaction is possible–architects, software designers, city planning commissions, etc.–have a unique opportunity. And though you may not recognize it, because your creations necessarily manipulate people into specific actions, I will say you have a unique responsibility, too.
+Where that sort of manipulation has the opportunity to be completely positive is in interactive design. Not every example allows someone to interact with the thing that is designed, so designers in fields where interaction is possible–architects, software designers, city planning commissions, etc.–have a unique opportunity. And though you may not recognize it, because your creations necessarily manipulate people into specific actions, I will say you have a unique responsibility, too. There is a line, and Twain draws it near the end of this essay: showing someone what a thing does is design, and engineering how they feel about the option you'd prefer they pick is a dark pattern.
 
 *Convey what people can do and how to do it.*
 
-That doesn't mean leaving a note or audio tour. As Ikea and lawyers everywhere have helped us realize, instructions are not the answer. Plus, you aren't a writer. You have no business handling words. You're a designer, so design. Fulfill that obligation and responsibility by simply engaging your design.
+That doesn't mean leaving a note or audio tour. As Ikea and lawyers everywhere have helped us realize, instructions are not the answer. Plus, you aren't a writer, so you have no business writing words *that explain*. Names, labels and values are fine; they are how a thing says what it is. What you have no business writing is the sentence that describes the interface to itself. You're a designer, so design. Fulfill that obligation and responsibility by simply engaging your design.
 
 Not all video game designers manage to do this, which might be confusing–you figure out a game by playing it, right? Well, think about Solitaire in the hands of someone who's never seen it played. If someone sits down and tells you the rules and shows you how to play, you might get it, but even the best explanations won't include everything you need to know, like how to not lose. And many of the rules don't really follow from other rules, or from the components of the game. In baseball, it looks like an entire team is playing against one person. That guy hit it really far and he started running but then went back to hit the ball again. Hits it again, and was told he was out. *Why?* Nothing about the game explains how to play it. I remember *Superman* on the Nintendo64 driving me crazy. I'd spent my whole allowance on this game (it was the only one I could afford), and to this day I don't think the objective was anything more than flying through some rings. None of the controls felt right, so even that was incredibly hard to do. And neither success nor failure taught me anything about succeeding or failing. Frankly, the game had nothing to do with Superman, so there was no reward of any kind in trying either way.
 
@@ -34,11 +35,13 @@ That's bad conveyance.
 
 By contrast, there are games that, even when playing them for the first time, it all simply *clicks*. Nobody hands you a manual. No text boxes pop up to explain the rules. Yet, somehow, you know exactly what to do. The environment subtly guides your hand. Doing something instantly confirms you are on the right track and naturally leads you to what's next. You don't feel you are being taught; you feel like you're just doing it, and you know how to do it. It is an invisible, effortless flow that makes you feel smart, competent, and completely in control.
 
+That only works because trying is cheap. A game lets you fail, die, and start over, so experimenting is how you learn. An interface where one wrong tap deletes your work cannot teach by experiment; before it can guide anyone by example, it has to make trying safe, which means that whatever can be undone should be.
+
 I have Arin Hanson aka [Egoraptor](https://www.youtube.com/@egoraptor/) to thank for [explaining all of this](https://www.youtube.com/watch?v=8FpigqfcvlM), and his example of excellent conveyance is Megaman X. Classic Megaman does it too. Portal and Portal 2 are pretty good at conveying what needs to be done in the same way. Another game, Stanley: a Postmodern Parable, was explicitly designed to play with the concept and leave you feeling nihilistic in the process.
 
 Most people absolutely recognize this feeling when they experience it. Unfortunately, experiencing it is incredibly rare.
 
-Our current approach to User Interface (UI) and User Experience (UX) design often treats users like idiots who will inevitably get lost without a barrage of explicit instructions, tooltips, pop-ups, and static signposts. It is time to abandon this high-friction environment. We must replace it with a philosophy built on two foundational pillars. The first is the formal name for that feeling of effortless, intuitive guidance: Conveyance (leading by example). The second is Resourceful Minimalism (putting every present element to work).
+Our current approach to User Interface (UI) and User Experience (UX) design often treats users like idiots who will inevitably get lost without a barrage of explicit instructions, tooltips, pop-ups, and static signposts. It is time to abandon this high-friction environment. We must replace it with a philosophy built on two working pillars and one commitment beneath them. The first pillar is the formal name for that feeling of effortless, intuitive guidance: Conveyance (leading by example). The second is Resourceful Minimalism (putting every present element to work). The commitment underneath both is Compassionate Design, which gets its own section below.
 
 ---
 
@@ -84,7 +87,7 @@ It is important to acknowledge that there are some very, beautifully designed ap
 
 Visual beauty—high-resolution imagery, trendy layouts, and complex animations—to hide the underlying friction and lack of intuitive routing does not remove the friction or unintuitive routing.
 
-True conveyance dictates that aesthetics must serve a functional purpose. In Google's Material 3 Expressive system, the design guidelines explicitly state that expressive tactics—such as applying rich, nuanced colors, bold typography, or fluid motion—must be used to prioritize actions, simplify navigation, and naturally guide the user's focus<sup>[1](#works-cited)</sup>. Why didn't they leave off the word "focus", encouraging users to naturally guide the user? The aesthetic beauty of a design should be the exact mechanism that intuitively leads the user forward. If a beautiful UI element is just sitting on the screen looking pretty without actively helping the user understand how the system operates, it is failing the rule of resourceful minimalism.
+True conveyance dictates that aesthetics must serve a functional purpose. In Google's Material 3 Expressive system, the design guidelines explicitly state that expressive tactics—such as applying rich, nuanced colors, bold typography, or fluid motion—must be used to prioritize actions, simplify navigation, and naturally guide the user's focus<sup>[1](#works-cited)</sup>. Why stop at "focus"? Attention is only a means. The goal is to guide the *person*, not just their gaze. The aesthetic beauty of a design should be the exact mechanism that intuitively leads the user forward. If a beautiful UI element is just sitting on the screen looking pretty without actively helping the user understand how the system operates, it is failing the rule of resourceful minimalism.
 
 ---
 
@@ -112,13 +115,22 @@ Consolidate your UI. Do not use three separate elements (a button, a loading bar
 
 Use motion, shape, and contrast to teach the user the rules of your digital environment.
 
-- **Shape and Morphing:** Use a variety of shapes and corner radii to generate visual tension and direct focus without pointing a literal arrow at the objective<sup>[4](#works-cited)</sup>.
-- **Dynamic Color:** Use contrasting primary, secondary, and tertiary tones to prioritize actions implicitly<sup>[3](#works-cited)</sup>.
+- **Shape and Morphing:** A variety of shapes and corner radii can generate visual tension without pointing a literal arrow at the objective<sup>[4](#works-cited)</sup>. Tension is not meaning, though. A shape means something only once your product has taught it, by using it for the same thing every time and for nothing else.
+- **Color:** Color works the same way. It carries no rank of its own, and Material's habit of using primary, secondary, and tertiary tones to prioritize actions<sup>[3](#works-cited)</sup> borrows a hierarchy that belongs somewhere else. Which Act leads is a structural fact about your product (see [Act emphasis](docs/RULES-AND-OPTOUTS.md#act-emphasis)); color says whatever your product has taught it to say (see [Visual channels](docs/RULES-AND-OPTOUTS.md#visual-channels)).
 - **Physics and Motion:** When a user interacts with a component, the physical reaction of that component should demonstrate its purpose. The animation should convey the consequence of the action immediately, creating a feedback loop that trains the user's muscle memory.
 
 ### 4. Engineer the Hero Moment
 
 Invest your time in making your most critical interactions sing<sup>[1](#works-cited)</sup>. A hero moment should not be a superfluous animation; it should be the ultimate manifestation of conveyance. It is the moment where the interface perfectly responds to the user, proving that the system understands their intent and is actively guiding them forward. Limit these moments to the emotional and functional core of your product to avoid overwhelming the user.
+
+### Where the rules are written down
+
+This essay argues; the SDK commits. The rules a screen can be checked against live in [`docs/RULES-AND-OPTOUTS.md`](docs/RULES-AND-OPTOUTS.md), each with the named exception that lets you break it honestly:
+
+- **One title per screen.** A screen presents at most one *Heroic* Act. If two claim it, everything below demotes one rung. See [Act emphasis](docs/RULES-AND-OPTOUTS.md#act-emphasis).
+- **Four jobs.** A working element does at least four distinct jobs, or says plainly that it is ambient. The number is a creative constraint meant to make a one-purpose fragment uncomfortable, not a figure derived from anything. See [Employment](docs/RULES-AND-OPTOUTS.md#employment).
+- **Gates have addresses.** A blocked Act knows where its blocker can be resolved and carries the person there. See [Gates](docs/RULES-AND-OPTOUTS.md#gates).
+- **Undo before confirmation.** Destruction is reversible whenever reality permits it. See [Destruction](docs/RULES-AND-OPTOUTS.md#destruction).
 
 ---
 
@@ -126,11 +138,11 @@ Invest your time in making your most critical interactions sing<sup>[1](#works-c
 
 ## Twain's Rules of Writing... Design Mandates All Along
 
-In 1895 Mark Twain took eighteen rules of literary art and beat Fenimore Cooper to death with them. He was writing about writing, not interfaces per se--then again, print was arguably the ONLY interface of the sort at the time. So read them anyway. 
+In 1895 Mark Twain took eighteen rules of literary art and beat Fenimore Cooper to death with them<sup>[9](#works-cited)</sup>. He was writing about writing, not interfaces per se--then again, print was arguably the ONLY interface of the sort at the time. So read them anyway. 
 
 Almost every one of them is a design mandate sitting in plain sight for 130 years, waiting to be noticed. A composable is a word, a screen is a sentence, and a user flow is a paragraph. Composables can themselves be designed with too many syllables when a monosyllabic composable would do just as well, and resonate with more people. Once you see that, Twain stops being a literary critic and starts being the most quotable UX reviewer who ever lived.
 
-Here they are, recounted word for word as I paraphrased them. 
+Here they are, recounted as I paraphrase them.
 
 **A tale shall accomplish something and arrive somewhere.** So shall a screen. If a person can enter a flow and not come out the other side having done the thing they came to do, you have built a corridor with no room at the end of it.
 
@@ -146,7 +158,7 @@ Here they are, recounted word for word as I paraphrased them.
 
 **A personage's voice shall not change register mid-paragraph.** Your product does not get to be breezy on the empty state and legalistic in the error. Pick a voice; it is the same product either way.
 
-**Crass stupidities shall not be played off on the reader as craft.** A five-step wizard for a two-field form is not thoroughness. A confirmation dialog is not safety. Do not dress up a failure of design as diligence and expect the person to thank you for it.
+**Crass stupidities shall not be played off on the reader as craft.** A five-step wizard for a two-field form is not thoroughness. Where an action can be undone, a confirmation dialog is not safety; undo is. Do not dress up a failure of design as diligence and expect the person to thank you for it.
 
 **The personages shall confine themselves to possibilities.** Do not offer what you cannot do. An enabled control that fails on principle is a lie told in advance.
 
@@ -162,7 +174,7 @@ Here they are, recounted word for word as I paraphrased them.
 
 **Avoid slovenliness of form.** Alignment, spacing, and shape are not decoration. Sloppiness reads as indifference, and indifference is a message.
 
-**Use good grammar.** Motion is your grammar. One meaning per signature, used everywhere, used for nothing else. A grammar with exceptions is not a grammar, and cannot be learned by watching.
+**Use good grammar.** Motion is your grammar. When motion is teaching a consequence, one meaning per signature, used everywhere, and not borrowed to say something else. A signature with exceptions cannot be learned by watching. (Motion has other jobs, like life, play, and atmosphere, and none of them is a violation for not being grammar.)
 
 **Employ a simple and straightforward style.** Yes.
 
@@ -174,13 +186,13 @@ And one rule you must **not** adopt, which is worth more than the ones you shoul
 
 ## The Core Philosophy: Compassionate Design
 
-Underpinning conveyance and resourceful minimalism is a profound commitment to the user. In the realm of UX design, it is crucial to recognize the distinct difference between empathy and compassion. Empathy is the ability to understand and share the feelings or frustrations of a user<sup>[6](#works-cited)</sup>. But empathy is a passive state. *Compassion* is the active desire and ensuing action taken to alleviate that frustration and improve the user's well-being<sup>[7](#works-cited)</sup>.
+Underpinning conveyance and resourceful minimalism is a profound commitment to the user. In the realm of UX design, it is crucial to recognize the distinct difference between empathy and compassion. Empathy is the ability to understand and share the feelings or frustrations of a user<sup>[6](#works-cited)</sup><sup>[8](#works-cited)</sup>. But empathy is a passive state. *Compassion* is the active desire and ensuing action taken to alleviate that frustration and improve the user's well-being<sup>[7](#works-cited)</sup>.
 
-Academic and professional definitions of Compassionate Design center on three core pillars: paying special attention to the user's sense of dignity, empowerment, and security<sup>[9](#works-cited)</sup>. The principles of this manifesto align perfectly with these pillars:
+Academic and professional definitions of Compassionate Design center on three core pillars: paying special attention to the user's sense of dignity, empowerment, and security<sup>[10](#works-cited)</sup>. The principles of this manifesto align perfectly with these pillars:
 
-- **Dignity:** Dignity refers to a sense of self and the recognition of the user as an individual<sup>[9](#works-cited)</sup>. The current "construction zone" approach treats people like idiots. True Compassionate Design respects the user's intelligence. By removing patronizing, text-heavy instructions and trusting the user's intrinsic ability to observe and learn, the design honors their dignity.
-- **Empowerment:** Empowerment refers to giving the user a sense of control and competence in a situation<sup>[9](#works-cited)</sup>. When an interface utilizes conveyance and resourceful minimalism—where a single component fluidly guides the user to the next step—it empowers the user to navigate the system intuitively. They feel like they are mastering the tool, rather than fighting against it.
-- **Security and Alleviating Cognitive Fatigue:** Security refers to the user's sense of safety and assessment of risk<sup>[9](#works-cited)</sup>. A chaotic UI full of traffic cones and flashing lights creates a high-friction, stressful environment that drains a user's energy. By engineering dynamic elements that "lead by example" rather than just shouting for attention, you are actively removing the user's cognitive burden. Eliminating this fatigue is the ultimate goal of compassionate action<sup>[7](#works-cited)</sup>.
+- **Dignity:** Dignity refers to a sense of self and the recognition of the user as an individual<sup>[10](#works-cited)</sup>. The current "construction zone" approach treats people like idiots. True Compassionate Design respects the user's intelligence. By removing patronizing, text-heavy instructions and trusting the user's intrinsic ability to observe and learn, the design honors their dignity.
+- **Empowerment:** Empowerment refers to giving the user a sense of control and competence in a situation<sup>[10](#works-cited)</sup>. When an interface utilizes conveyance and resourceful minimalism—where a single component fluidly guides the user to the next step—it empowers the user to navigate the system intuitively. They feel like they are mastering the tool, rather than fighting against it.
+- **Security and Alleviating Cognitive Fatigue:** Security refers to the user's sense of safety and assessment of risk<sup>[10](#works-cited)</sup>. A chaotic UI full of traffic cones and flashing lights creates a high-friction, stressful environment that drains a user's energy. By engineering dynamic elements that "lead by example" rather than just shouting for attention, you are actively removing the user's cognitive burden. Eliminating this fatigue is the ultimate goal of compassionate action<sup>[7](#works-cited)</sup>.
 
 ---
 

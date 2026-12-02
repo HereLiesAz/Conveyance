@@ -26,7 +26,12 @@ enum class FieldKind {
  */
 data class FormField(
     val id: ElementId,
-    val label: Label,
+    /**
+     * What the field is called. A [Label] for chrome, which cannot narrate the interface; [Content]
+     * when the name is itself text meant to be read (a field named "Just now", a toggle named
+     * "Select all") and the chrome rule does not describe it.
+     */
+    val label: ChromeText,
     val kind: FieldKind = FieldKind.Text,
     val required: Boolean = true,
 )
@@ -51,10 +56,13 @@ data class FormField(
  * mechanism this class provides: recovery is exactly persisting and restoring that same filled
  * set, which is a binding's concern (see `conveyance-compose`'s `FormState`), not this class's.
  */
-class Form(val id: ElementId, val fields: List<FormField>) {
+class Form(val id: ElementId, fields: List<FormField>) {
+    /** A private copy: the invariants below were checked against these fields, and nobody can change them after. */
+    val fields: List<FormField> = fields.toList()
+
     init {
-        require(fields.isNotEmpty()) { "A form with no fields has nothing to fill and nothing to report." }
-        val duplicates = fields.groupBy { it.id }.filterValues { it.size > 1 }.keys
+        require(this.fields.isNotEmpty()) { "A form with no fields has nothing to fill and nothing to report." }
+        val duplicates = this.fields.groupBy { it.id }.filterValues { it.size > 1 }.keys
         require(duplicates.isEmpty()) {
             "Two fields sharing one address ($duplicates) would let marking either one satisfy both -- " +
                 "give each field its own ElementId."

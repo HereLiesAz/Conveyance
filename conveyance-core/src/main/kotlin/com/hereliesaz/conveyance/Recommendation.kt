@@ -38,7 +38,9 @@ fun AuditElement.behavioralRoles(
     if (id in gateAddresses) add(BehavioralRole.GateResolver)
     if (Job.Receive in jobs || id in targets) add(BehavioralRole.Destination)
     if (Job.Locate in jobs) add(BehavioralRole.Locator)
-    if (Job.Navigate in jobs || verb == Verb.Enter || verb == Verb.Reveal) add(BehavioralRole.Navigator)
+    // Reveal is not here: it takes the person nowhere, and counting it would pull every disclosure
+    // triangle into Places.
+    if (Job.Navigate in jobs || verb == Verb.Enter) add(BehavioralRole.Navigator)
     if (Job.Group in jobs) add(BehavioralRole.GroupContainer)
 }
 
@@ -148,75 +150,126 @@ data class ConsolidationSuggestion(
  *
  * observed facts -> behavioral roles and relations -> SDK construction
  *
- * Candidates still need spatial relationship so unrelated controls are not combined merely because
- * their job sets happen to complement one another. A role-based recipe match wins over a raw-job
- * fallback. Relations already present in the graph constrain matches too: an `Offer` recommendation
- * requires its lifecycle fragments to be proven members of the same Act lifecycle.
+ * **Which fragments belong together.** Candidates are visible, non-ambient elements doing fewer than
+ * [Employment.MINIMUM_JOBS] jobs. Two candidates are *near* when their centres are within [reach]
+ * element-spans of each other. A group is only ever a set of candidates that is *connected* through
+ * nearness: two pairs on opposite sides of a screen are two pairs, not one group of four, however
+ * well their jobs complement each other. Connected groups of two to four are enumerated with the
+ * ESU algorithm, which visits each connected subset exactly once and never looks at a subset that
+ * is not connected, so the cost follows the number of genuinely related groups rather than the
+ * number of ways to choose four of n.
+ *
+ * Groups whose jobs together reach four are then chosen greedily and disjointly: a role-based
+ * recipe match wins over a raw-job fallback, then the smaller group (do not combine more than
+ * needed), then the earlier one. Relations already present in the graph constrain matches too: an
+ * `Offer` recommendation requires its lifecycle fragments to be proven members of the same Act
+ * lifecycle.
+ *
+ * **Bounded.** The search examines at most [MAX_GROUPS_EXAMINED] groups, smallest sizes first. A
+ * surface so dense that it exceeds that gets suggestions from the groups examined; every candidate
+ * left out is still reported on its own by Conscience, so nothing is silently dropped.
  */
 object ConsolidationAdvisor {
+
+    /**
+     * How near two fragments must be to be considered related, in units of the larger of their two
+     * extents averaged. Eight is a judgement: far enough to join a control to the progress and
+     * result fragments laid out around it, near enough that a toolbar and a footer are strangers.
+     */
+    const val DEFAULT_REACH = 8f
+
+    /** The most groups one call will examine, so a screen of a hundred fragments costs milliseconds. */
+    const val MAX_GROUPS_EXAMINED = 20_000
+
+    private const val SMALLEST_GROUP = 2
+    private const val LARGEST_GROUP = 4
+
     private val lifecycleJobs = setOf(Job.Progress, Job.Confirm, Job.Report, Job.Interrupt)
 
     fun suggest(
         frame: AuditFrame,
         recipes: List<ComposableRecipe> = ConveyanceRecipes.all,
+        reach: Float = DEFAULT_REACH,
     ): List<ConsolidationSuggestion> {
-        val candidates = frame.elements.filter { !it.ambient && it.jobs.isNotEmpty() && it.jobs.size < 4 }
-        if (candidates.size < 2) return emptyList()
+        require(reach > 0f) { "Nearness needs a positive reach: $reach" }
+        val candidates = frame.elements.filter {
+            it.visible && !it.ambient && it.jobs.isNotEmpty() && it.jobs.size < Employment.MINIMUM_JOBS
+        }
+        if (candidates.size < SMALLEST_GROUP) return emptyList()
 
         val targets = frame.elements.mapNotNullTo(mutableSetOf()) { it.target }
-        val groups = mutableListOf<List<AuditElement>>()
-        for (size in 2..minOf(4, candidates.size)) {
-            combinations(candidates, size).forEach { group ->
-                val jobs = group.flatMapTo(mutableSetOf()) { it.jobs }
-                if (jobs.size >= 4 && spatiallyRelated(group)) groups += group
+        val roles = candidates.map { it.behavioralRoles(frame.gateAddresses, targets) }
+        val neighbours = neighbourhoods(candidates, reach)
+
+        val found = mutableListOf<Group>()
+        val work = intArrayOf(0)
+        for (size in SMALLEST_GROUP..minOf(LARGEST_GROUP, candidates.size)) {
+            enumerateConnected(neighbours, size, work) { members ->
+                val jobs = members.flatMapTo(mutableSetOf<Job>()) { candidates[it].jobs }
+                if (jobs.size >= Employment.MINIMUM_JOBS) {
+                    val group = members.map { candidates[it] }
+                    val groupRoles = members.flatMapTo(mutableSetOf<BehavioralRole>()) { roles[it] }
+                    found += Group(members, jobs, groupRoles, recipeFor(group, jobs, groupRoles, recipes))
+                }
             }
         }
 
-        val suggestions = groups.map { group ->
-            val jobs = group.flatMapTo(mutableSetOf()) { it.jobs }
-            val roles = group.flatMapTo(mutableSetOf()) {
-                it.behavioralRoles(frame.gateAddresses, targets)
-            }
-            val offeredActs = group.mapNotNullTo(mutableSetOf()) { it.act }
-            val recipe = recipes
-                .filter { group.size in it.minFragments..it.maxFragments }
-                .filter { candidate ->
-                    candidate.maxOfferedActs == null || offeredActs.size <= candidate.maxOfferedActs
-                }
-                .filter { candidate ->
-                    !candidate.requiresSharedLifecycle || sharesOneLifecycle(group)
-                }
-                .filter { candidate ->
-                    if (candidate.roles.isNotEmpty()) {
-                        roles.containsAll(candidate.roles)
-                    } else {
-                        jobs.containsAll(candidate.absorbs)
-                    }
-                }
-                .maxWithOrNull(
-                    compareBy<ComposableRecipe> { it.roles.size }
-                        .thenBy { it.absorbs.size },
-                )
-            ConsolidationSuggestion(
-                elements = group.map { it.id },
-                combinedJobs = jobs,
-                replacement = recipe,
-                combinedRoles = roles,
-            )
-        }.sortedWith(
-            compareByDescending<ConsolidationSuggestion> { it.replacement != null }
-                .thenBy { it.elements.size },
+        val ordered = found.sortedWith(
+            compareByDescending<Group> { it.recipe != null }
+                .thenBy { it.members.size }
+                .thenComparator { a, b -> compareLexicographically(a.members, b.members) },
         )
 
-        val used = mutableSetOf<ElementId>()
+        val used = BooleanArray(candidates.size)
         return buildList {
-            suggestions.forEach { suggestion ->
-                if (suggestion.elements.none { it in used }) {
-                    add(suggestion)
-                    used += suggestion.elements
+            ordered.forEach { group ->
+                if (group.members.none { used[it] }) {
+                    group.members.forEach { used[it] = true }
+                    add(
+                        ConsolidationSuggestion(
+                            elements = group.members.map { candidates[it].id },
+                            combinedJobs = group.jobs,
+                            replacement = group.recipe,
+                            combinedRoles = group.roles,
+                        ),
+                    )
                 }
             }
         }
+    }
+
+    /** One connected set of candidates (by index into the candidate list) that together do enough. */
+    private class Group(
+        val members: IntArray,
+        val jobs: Set<Job>,
+        val roles: Set<BehavioralRole>,
+        val recipe: ComposableRecipe?,
+    )
+
+    private fun recipeFor(
+        group: List<AuditElement>,
+        jobs: Set<Job>,
+        roles: Set<BehavioralRole>,
+        recipes: List<ComposableRecipe>,
+    ): ComposableRecipe? {
+        val offeredActs = group.mapNotNullTo(mutableSetOf()) { it.act }
+        return recipes
+            .filter { group.size in it.minFragments..it.maxFragments }
+            .filter { candidate ->
+                candidate.maxOfferedActs == null || offeredActs.size <= candidate.maxOfferedActs
+            }
+            .filter { candidate -> !candidate.requiresSharedLifecycle || sharesOneLifecycle(group) }
+            .filter { candidate ->
+                if (candidate.roles.isNotEmpty()) {
+                    roles.containsAll(candidate.roles)
+                } else {
+                    jobs.containsAll(candidate.absorbs)
+                }
+            }
+            .maxWithOrNull(
+                compareBy<ComposableRecipe> { it.roles.size }
+                    .thenBy { it.absorbs.size },
+            )
     }
 
     private fun sharesOneLifecycle(elements: List<AuditElement>): Boolean {
@@ -229,34 +282,77 @@ object ConsolidationAdvisor {
             .all { element -> element.act == lifecycle || element.lifecycleAct == lifecycle }
     }
 
-    private fun spatiallyRelated(elements: List<AuditElement>): Boolean {
-        val centers = elements.map { (it.left + it.width / 2f) to (it.top + it.height / 2f) }
-        val scale = elements.map { maxOf(it.width, it.height, 1f) }.average().toFloat()
-        val maxDistance = scale * 8f
-        return centers.indices.all { a ->
-            centers.indices.any { b ->
-                a != b && hypot(
-                    (centers[a].first - centers[b].first).toDouble(),
-                    (centers[a].second - centers[b].second).toDouble(),
-                ) <= maxDistance
+    /**
+     * For each candidate, the sorted indices of the others it is near.
+     *
+     * Two candidates are near when their centres are within [reach] times the mean of their own
+     * larger extents. Pairwise, so nearness does not depend on who else is in the group.
+     */
+    private fun neighbourhoods(candidates: List<AuditElement>, reach: Float): Array<IntArray> {
+        val cx = DoubleArray(candidates.size) { (candidates[it].left + candidates[it].width / 2f).toDouble() }
+        val cy = DoubleArray(candidates.size) { (candidates[it].top + candidates[it].height / 2f).toDouble() }
+        val span = DoubleArray(candidates.size) {
+            maxOf(candidates[it].width, candidates[it].height, 1f).toDouble()
+        }
+        val near = Array(candidates.size) { mutableListOf<Int>() }
+        for (a in candidates.indices) {
+            for (b in a + 1 until candidates.size) {
+                val limit = reach * (span[a] + span[b]) / 2.0
+                if (hypot(cx[a] - cx[b], cy[a] - cy[b]) <= limit) {
+                    near[a] += b
+                    near[b] += a
+                }
             }
+        }
+        return Array(candidates.size) { near[it].toIntArray() }
+    }
+
+    /**
+     * Calls [visit] with every connected subset of exactly [size] vertices (sorted), each once,
+     * stopping once [work] (a shared counter) reaches [MAX_GROUPS_EXAMINED].
+     *
+     * ESU (Wernicke 2006): grow a subset from its smallest vertex, extending only with vertices
+     * that are larger than the root and adjacent to the newest member but to no earlier one, so no
+     * subset is produced twice and no disconnected subset is ever formed.
+     */
+    private fun enumerateConnected(
+        neighbours: Array<IntArray>,
+        size: Int,
+        work: IntArray,
+        visit: (IntArray) -> Unit,
+    ) {
+        fun adjacent(a: Int, b: Int) = neighbours[a].binarySearch(b) >= 0
+
+        fun extend(subset: IntArray, extension: List<Int>, root: Int) {
+            work[0]++
+            if (subset.size == size) {
+                visit(subset.sortedArray())
+                return
+            }
+            val pending = extension.toMutableList()
+            while (pending.isNotEmpty() && work[0] < MAX_GROUPS_EXAMINED) {
+                val next = pending.removeAt(pending.lastIndex)
+                val grown = subset + next
+                val widened = pending.toMutableList()
+                for (candidate in neighbours[next]) {
+                    if (candidate > root && grown.none { it == candidate || adjacent(it, candidate) && it != next }) {
+                        widened += candidate
+                    }
+                }
+                extend(grown, widened, root)
+            }
+        }
+
+        for (root in neighbours.indices) {
+            if (work[0] >= MAX_GROUPS_EXAMINED) return
+            extend(intArrayOf(root), neighbours[root].filter { it > root }, root)
         }
     }
 
-    private fun <T> combinations(items: List<T>, size: Int): List<List<T>> {
-        val out = mutableListOf<List<T>>()
-        fun walk(start: Int, current: MutableList<T>) {
-            if (current.size == size) {
-                out += current.toList()
-                return
-            }
-            for (index in start until items.size) {
-                current += items[index]
-                walk(index + 1, current)
-                current.removeAt(current.lastIndex)
-            }
+    private fun compareLexicographically(a: IntArray, b: IntArray): Int {
+        for (i in 0 until minOf(a.size, b.size)) {
+            if (a[i] != b[i]) return a[i].compareTo(b[i])
         }
-        walk(0, mutableListOf())
-        return out
+        return a.size.compareTo(b.size)
     }
 }

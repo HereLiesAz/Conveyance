@@ -1,5 +1,7 @@
 package com.hereliesaz.conveyance.auditor
 
+import com.fasterxml.jackson.core.JsonProcessingException
+import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.module.kotlin.registerKotlinModule
 import com.hereliesaz.conveyance.AuditFrame
@@ -58,7 +60,18 @@ class ConveyanceAuditor(
     private data class Naive(val predictions: List<Prediction>, val missing: List<String>)
 
     /** Pass one. Pixels in, expectations out. Nothing else crosses this boundary. */
-    private fun predict(png: ByteArray): Naive = parse(judge.look(png, PREDICT))
+    private fun predict(png: ByteArray): Naive {
+        val node = readObject(judge.look(png, PREDICT), "the prediction pass")
+        val predictions = listAt(node, "predictions", "the prediction pass", required = true).map { prediction ->
+            Prediction(
+                where = text(prediction, "where"),
+                expectation = text(prediction, "expectation"),
+                certain = prediction.path("certain").asBoolean(false),
+            )
+        }
+        val missing = listAt(node, "missing", "the prediction pass", required = false).map { text(it) }
+        return Naive(predictions, missing)
+    }
 
     /** Pass two. The truth arrives only now, and only to judge an answer already given. */
     private fun grade(naive: Naive, frame: AuditFrame): AuditReport {
@@ -67,45 +80,109 @@ class ConveyanceAuditor(
         val wished = json.writeValueAsString(naive.missing)
         // No image on this pass. The grader is weighing an answer already committed to, and showing
         // it the screen would only invite it to form its own opinion and mark against that.
-        val text = judge.look(
+        val reply = judge.look(
             null,
             "$GRADE\n\nWHAT THEY SAID:\n$guesses\n\n" +
                 "WHAT THEY SAID THEY WISHED THEY KNEW:\n$wished\n\nWHAT IS TRUE:\n$truth",
         )
-        val parsed = json.readTree(strip(text))
-        val verdicts = parsed.path("verdicts").map { node ->
+        val parsed = readObject(reply, "the grading pass")
+        val graded = listAt(parsed, "verdicts", "the grading pass", required = true).map { node ->
             Verdict(
-                element = node.path("element").asText("").takeIf { it.isNotBlank() }?.let(::ElementId),
-                grade = runCatching { Grade.valueOf(node.path("grade").asText()) }.getOrDefault(Grade.NoIdea),
-                predicted = node.path("predicted").asText(""),
-                actual = node.path("actual").asText(""),
-                note = node.path("note").asText(""),
+                element = text(node, "element").takeIf { it.isNotBlank() }?.let(::ElementId),
+                grade = gradeOf(text(node, "grade")),
+                predicted = text(node, "predicted"),
+                actual = text(node, "actual"),
+                note = text(node, "note"),
             )
         }
-        val omissions = parsed.path("omissions").map { it.asText() }
-        return AuditReport(frame.surface, verdicts, omissions, judge.name)
-    }
+        val omissions = listAt(parsed, "omissions", "the grading pass", required = false)
+            .map { text(it) }
+            .filter { it.isNotBlank() }
 
-    private fun parse(text: String): Naive {
-        val node = json.readTree(strip(text))
-        val predictions = node.path("predictions").map { prediction ->
-            Prediction(
-                where = prediction.path("where").asText(""),
-                expectation = prediction.path("expectation").asText(""),
-                certain = prediction.path("certain").asBoolean(false),
+        // The grading prompt tells the judge to give an element nobody mentioned a NoIdea verdict.
+        // A prompt is a request, so the same rule is enforced here: an element offering an act that
+        // the judge skipped is counted as unmentioned instead of vanishing from the denominator,
+        // and is listed apart so a skipped element is not mistaken for a viewer who said "no idea".
+        val spokenFor = graded.mapNotNull { it.element }.toSet()
+        val skipped = frame.elements.filter { it.visible && it.act != null && it.id !in spokenFor }
+        val verdicts = graded + skipped.map { element ->
+            Verdict(
+                element = element.id,
+                grade = Grade.NoIdea,
+                predicted = "",
+                actual = element.consequence ?: "offers ${element.act?.value}",
+                note = "The judge returned no verdict for this element, so it counts as unmentioned.",
             )
         }
-        val missing = node.path("missing").map { it.asText() }
-        return Naive(predictions, missing)
+        return AuditReport(frame.surface, verdicts, omissions, judge.name, skipped.map { it.id })
     }
 
-    /** Models fence JSON more often than not, and a fence is not a parse error worth failing on. */
-    private fun strip(text: String): String =
-        text.substringAfter("```json", text).substringAfter("```", text).substringBeforeLast("```")
-            .trim()
-            .ifBlank { "{}" }
+    /**
+     * The JSON object in a judge's reply.
+     *
+     * Models fence their JSON more often than not, and put a sentence before or after it often
+     * enough, so a fenced block is taken when there is one and the outermost braces otherwise.
+     * Whatever cannot be read as an object is a [JudgeUnreadable], never an empty one: an empty
+     * object here would read as "the judge found nothing", which is the opposite of "the judge said
+     * nothing usable".
+     */
+    private fun readObject(reply: String, pass: String): JsonNode {
+        val fenced = FENCE.find(reply)?.groupValues?.get(1)
+        var failure: JsonProcessingException? = null
+        for (candidate in listOfNotNull(fenced, reply)) {
+            val start = candidate.indexOf('{')
+            val end = candidate.lastIndexOf('}')
+            if (start < 0 || end <= start) continue
+            try {
+                val node = json.readTree(candidate.substring(start, end + 1))
+                if (node.isObject) return node
+            } catch (malformed: JsonProcessingException) {
+                failure = malformed
+            }
+        }
+        throw JudgeUnreadable(
+            "${judge.name} sent no JSON object in $pass: \"${reply.trim().take(SAMPLE_CHARS)}\"",
+            failure,
+        )
+    }
+
+    /** The list under [field], which must be there if [required]; anything else is a [JudgeUnreadable]. */
+    private fun listAt(node: JsonNode, field: String, pass: String, required: Boolean): List<JsonNode> {
+        val list = node.path(field)
+        return when {
+            list.isArray -> list.toList()
+            list.isMissingNode || list.isNull -> if (required) {
+                throw JudgeUnreadable("${judge.name} left \"$field\" out of $pass: $node")
+            } else {
+                emptyList()
+            }
+            else -> throw JudgeUnreadable("${judge.name} sent \"$field\" in $pass as something other than a list: $node")
+        }
+    }
+
+    /** A field's text, with a JSON null or an absent field read as nothing rather than as the word "null". */
+    private fun text(node: JsonNode, field: String): String = text(node.path(field))
+
+    private fun text(node: JsonNode): String = if (node.isMissingNode || node.isNull) "" else node.asText()
+
+    /**
+     * A grade, however it was capitalised or spaced. Anything that is not one of the three is not
+     * quietly turned into the mildest: that would hide a judge that is not following the format.
+     */
+    private fun gradeOf(raw: String): Grade {
+        val squashed = raw.filter { it.isLetter() }
+        return Grade.entries.firstOrNull { it.name.equals(squashed, ignoreCase = true) }
+            ?: throw JudgeUnreadable(
+                "${judge.name} graded with \"$raw\", which is none of ${Grade.entries.joinToString("/")}",
+            )
+    }
 
     private companion object {
+        /** A fenced block, with or without a language tag; lazy so it ends at the first closing fence. */
+        val FENCE = Regex("```[A-Za-z0-9_-]*[ \\t]*\\r?\\n?(.*?)```", RegexOption.DOT_MATCHES_ALL)
+
+        const val SAMPLE_CHARS = 200
+
         val PREDICT = """
             You have never seen this application before. You are looking at one screen of it.
 
@@ -136,7 +213,9 @@ class ConveyanceAuditor(
                        worst case: the interface actively misled them.
               NoIdea - they said they could not tell.
 
-            Match predictions to elements by position and description. An element in the truth that
+            Match predictions to elements by position and description. If the truth gives a
+            viewport, every element's left, top, width and height are in its units, so a
+            description such as "top left" can be placed on the element it points at. An element in the truth that
             nobody predicted at all is a Verdict with grade NoIdea and a note saying it went
             unmentioned.
 

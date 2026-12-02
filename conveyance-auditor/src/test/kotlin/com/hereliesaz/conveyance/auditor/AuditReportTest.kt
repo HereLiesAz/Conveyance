@@ -60,4 +60,28 @@ class AuditReportTest {
         assertEquals(1f, report.predictable, "A perfectly predictable screen can still hide the stakes.")
         assertTrue(report.omissions.isNotEmpty())
     }
+
+    @Test
+    fun `ungraded elements are listed apart from a viewer who had no idea`() {
+        val missed = ElementId("skipped")
+        val report = AuditReport(
+            surface = "gallery",
+            verdicts = listOf(verdict(Grade.Right), Verdict(missed, Grade.NoIdea, "", "a", "skipped")),
+            omissions = emptyList(),
+            judge = "j",
+            ungraded = listOf(missed),
+        )
+
+        assertEquals(1, report.noIdea)
+        assertEquals(listOf(missed), report.ungraded)
+        assertEquals("gallery [j]: 1 right, 0 wrong, 1 no idea; 0 omissions; 1 ungraded", report.toString())
+    }
+
+    @Test
+    fun `a report with nothing ungraded prints without saying so`() {
+        val report = AuditReport("gallery", listOf(verdict(Grade.Right)), emptyList(), "j")
+
+        assertTrue(report.ungraded.isEmpty())
+        assertEquals("gallery [j]: 1 right, 0 wrong, 0 no idea; 0 omissions", report.toString())
+    }
 }
