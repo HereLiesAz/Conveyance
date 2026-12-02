@@ -2,6 +2,7 @@ package com.hereliesaz.conveyance
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -71,5 +72,43 @@ class PracticeTest {
         assertEquals(Ceremony.Fluent, practice.ceremonyFor(add.id))
         assertEquals(Ceremony.Full, practice.ceremonyFor(play.id))
         assertTrue(practice.owesTell(play.id))
+    }
+
+    @Test
+    fun `a product with evidence of its own sets its own thresholds`() {
+        val practice = Practice(practisedAt = 1, fluentAt = 2)
+        val act = ActId("track.add")
+
+        practice.record(act)
+        assertEquals(Ceremony.Practised, practice.ceremonyFor(act))
+        practice.record(act)
+        assertEquals(Ceremony.Fluent, practice.ceremonyFor(act))
+    }
+
+    @Test
+    fun `the defaults are the published constants`() {
+        val practice = Practice()
+        val act = ActId("track.add")
+
+        repeat(Practice.PRACTISED_AT - 1) { practice.record(act) }
+        assertEquals(Ceremony.Full, practice.ceremonyFor(act))
+        practice.record(act)
+        assertEquals(Ceremony.Practised, practice.ceremonyFor(act))
+        repeat(Practice.FLUENT_AT - Practice.PRACTISED_AT - 1) { practice.record(act) }
+        assertEquals(Ceremony.Practised, practice.ceremonyFor(act))
+        practice.record(act)
+        assertEquals(Ceremony.Fluent, practice.ceremonyFor(act))
+    }
+
+    @Test
+    fun `thresholds that cannot be ordered are refused`() {
+        assertFailsWith<IllegalArgumentException> { Practice(practisedAt = 5, fluentAt = 5) }
+        assertFailsWith<IllegalArgumentException> { Practice(practisedAt = 9, fluentAt = 3) }
+        assertFailsWith<IllegalArgumentException> { Practice(practisedAt = 0, fluentAt = 3) }
+    }
+
+    @Test
+    fun `an unrecorded act has been practised zero times`() {
+        assertEquals(0, Practice().count(ActId("never")))
     }
 }

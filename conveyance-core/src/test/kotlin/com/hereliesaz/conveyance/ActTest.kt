@@ -1,12 +1,18 @@
 package com.hereliesaz.conveyance
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ActTest {
@@ -119,5 +125,120 @@ class ActTest {
     fun `entering a root place is refused where the act is made`() {
         assertFailsWith<IllegalArgumentException> { Act.enter("go.home", Place.root("home")) }
         assertFailsWith<IllegalArgumentException> { Consequence.Enter(Place.root("home")) }
+    }
+
+    /**
+     * Cancellation is the caller leaving, not the work failing. Reporting it as a refusal would
+     * show a "refused" state on a screen that has already gone, and leave the coroutine running.
+     */
+    @Test
+    fun `cancelling an engagement cancels it instead of refusing it`() = runTest {
+        val release = CompletableDeferred<Unit>()
+        var returned: ActState? = null
+        val act = Act.create("slow", invoice, into = list) {
+            release.await()
+            Outcome.Done
+        }
+
+        val engagement = launch { returned = act.engage() }
+        yield()
+        engagement.cancelAndJoin()
+
+        assertTrue(engagement.isCancelled, "The coroutine must end as cancelled.")
+        assertNull(returned, "A cancelled engagement has no terminal state to report.")
+    }
+
+    @Test
+    fun `a gate whose condition throws blocks instead of crashing the act`() = runTest {
+        val flaky = Gate("backend.reachable", livesAt = recipientField) { error("backend down") }
+        val act = Act.send("invoice.send", invoice, recipientAvatar, requires = listOf(flaky))
+
+        val state = assertIs<ActState.Blocked>(act.state())
+        assertEquals(recipientField, state.gate.livesAt)
+
+        val terminal = assertIs<ActState.Blocked>(act.engage())
+        assertEquals(recipientField, terminal.gate.livesAt, "The person is still escorted to the gate.")
+    }
+
+    @Test
+    fun `a gate that throws cancellation lets the cancellation through`() {
+        val gate = Gate("c", livesAt = recipientField) { throw CancellationException("cancelled") }
+        assertFailsWith<CancellationException> { gate.satisfied }
+    }
+
+    @Test
+    fun `the inverse of a destruction must act on the same subject`() {
+        val someoneElses = Act.create("other.restore", SubjectId("invoice.99"), into = list)
+        assertFailsWith<IllegalArgumentException> {
+            Act.destroy("invoice.delete", invoice, target = list, inverse = someoneElses)
+        }
+    }
+
+    @Test
+    fun `a destruction cannot be undone by another destruction`() {
+        val destroyAgain = Act.destroyIrreversibly("invoice.shred", invoice, target = list)
+        val failure = assertFailsWith<IllegalArgumentException> {
+            Act.destroy("invoice.delete", invoice, target = list, inverse = destroyAgain)
+        }
+        assertTrue(failure.message!!.contains("Destroy"), failure.message)
+    }
+
+    @Test
+    fun `a destruction cannot be undone by a send`() {
+        val send = Act.send("invoice.send", invoice, recipientAvatar)
+        assertFailsWith<IllegalArgumentException> {
+            Act.destroy("invoice.delete", invoice, target = list, inverse = send)
+        }
+    }
+
+    @Test
+    fun `restoring what changed is a valid inverse of a destruction`() {
+        val unarchive = Act.alter("invoice.unarchive", invoice, "archived", target = list)
+        val archive = Act.destroy("invoice.archive", invoice, target = list, inverse = unarchive)
+        assertTrue(archive.reversible)
+        assertEquals(unarchive, archive.inverse)
+    }
+
+    @Test
+    fun `a creation can declare the destruction that takes it back`() {
+        val remove = Act.destroyIrreversibly("invoice.remove", invoice, target = list)
+        val create = Act.create("invoice.new", invoice, into = list, inverse = remove)
+        assertTrue(create.reversible)
+        assertEquals(remove, create.inverse)
+    }
+
+    @Test
+    fun `a creation cannot be undone by anything but a destruction of the same subject`() {
+        val restore = Act.create("invoice.restore", invoice, into = list)
+        assertFailsWith<IllegalArgumentException> {
+            Act.create("invoice.new", invoice, into = list, inverse = restore)
+        }
+        val otherDestroy = Act.destroyIrreversibly("other.remove", SubjectId("invoice.99"), target = list)
+        assertFailsWith<IllegalArgumentException> {
+            Act.create("invoice.new", invoice, into = list, inverse = otherDestroy)
+        }
+    }
+
+    @Test
+    fun `revealing is reversible without declaring anything`() {
+        val reveal = Act.reveal("details.show", ElementId("details"))
+        assertTrue(reveal.reversible)
+        assertNull(reveal.inverse)
+    }
+
+    @Test
+    fun `a creation or a send with no inverse is not reversible`() {
+        assertFalse(Act.create("invoice.new", invoice, into = list).reversible)
+        assertFalse(Act.send("invoice.send", invoice, recipientAvatar).reversible)
+    }
+
+    @Test
+    fun `a revealing act is not staked by the audit`() {
+        val reveal = Act.reveal("details.show", ElementId("details"))
+        val element = AuditElement(
+            id = ElementId("details.toggle"), left = 0f, top = 0f, width = 10f, height = 10f,
+            visible = true, act = reveal.id, reversible = reveal.reversible,
+        )
+        assertFalse(element.staked)
     }
 }

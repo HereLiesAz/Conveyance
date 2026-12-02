@@ -3,7 +3,6 @@ pluginManagement {
         gradlePluginPortal()
         google()
         mavenCentral()
-        maven("https://maven.pkg.jetbrains.space/public/p/compose/dev")
     }
 }
 
@@ -24,16 +23,21 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven("https://maven.pkg.jetbrains.space/public/p/compose/dev")
-        // The five composable-set libraries (conveyance-h2g2/-expressive/-liquid/-bacterium/-space)
-        // are separate repos with no tagged release yet, resolved against `main` here the same way
-        // they themselves resolve this repo's own artifacts.
+        // conveyance-demo only: the sibling repos (conveyance-h2g2/-expressive/-liquid/-bacterium/
+        // -space, convey) publish through JitPack, at the tags libs.versions.toml names.
         maven("https://jitpack.io")
     }
 }
 
 include(":conveyance-core")
 include(":conveyance-compose")
-include(":conveyance-demo")
-include(":conveyance-demo-android")
 include(":conveyance-auditor")
+
+// The demo depends on sibling repos that depend back on this repo's published artifacts, so
+// including it in every build makes a plain `./gradlew build` need the network and the siblings'
+// health. It is opt-in: -Pconveyance.includeDemo=true (or the same line in
+// ~/.gradle/gradle.properties).
+if (providers.gradleProperty("conveyance.includeDemo").map(String::toBoolean).getOrElse(false)) {
+    include(":conveyance-demo")
+    include(":conveyance-demo-android")
+}

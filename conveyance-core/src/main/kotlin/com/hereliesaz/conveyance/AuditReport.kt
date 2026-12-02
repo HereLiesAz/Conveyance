@@ -46,6 +46,14 @@ data class AuditReport(
      * meaning anything.
      */
     val judge: String = "unrecorded",
+    /**
+     * Elements the judge offered no verdict for.
+     *
+     * Each also appears in [verdicts] as [Grade.NoIdea], because an element nobody spoke for is one
+     * nobody predicted; this list is how a reader tells that from a viewer who looked and said they
+     * could not tell. A long list means the judge, not the surface, is what to distrust.
+     */
+    val ungraded: List<ElementId> = emptyList(),
 ) {
     val right: Int get() = verdicts.count { it.grade == Grade.Right }
     val wrong: Int get() = verdicts.count { it.grade == Grade.Wrong }
@@ -76,5 +84,6 @@ data class AuditReport(
     val misleading: Int get() = verdicts.count { it.grade == Grade.Wrong }
 
     override fun toString(): String =
-        "$surface [$judge]: $right right, $wrong wrong, $noIdea no idea; ${omissions.size} omissions"
+        "$surface [$judge]: $right right, $wrong wrong, $noIdea no idea; ${omissions.size} omissions" +
+            if (ungraded.isEmpty()) "" else "; ${ungraded.size} ungraded"
 }

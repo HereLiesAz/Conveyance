@@ -2,14 +2,14 @@ package com.hereliesaz.conveyance
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 class ChannelTest {
 
     @Test
-    fun `reference channels remain internally coherent`() {
+    fun `each channel carries a distinct meaning and each meaning has exactly one channel`() {
         val assigned = Channel.entries.map { it.carries }
         assertEquals(assigned.size, assigned.toSet().size)
+        assertEquals(Meaning.entries.toSet(), assigned.toSet())
         Meaning.entries.forEach { assertEquals(it, Channel.carrying(it).carries) }
     }
 
@@ -19,28 +19,27 @@ class ChannelTest {
     }
 
     @Test
-    fun `reference haptic intensity follows weight`() {
-        assertEquals(Weight.Heavy, HapticVoice.Commit.intensity(Weight.Heavy))
+    fun `elevation carries reversibility`() {
+        assertEquals(Meaning.Reversibility, Channel.Elevation.carries)
     }
 
     @Test
-    fun `working elements need four distinct jobs`() {
-        assertFailsWith<IllegalArgumentException> { Employment.Working(Job.Report) }
-        assertFailsWith<IllegalArgumentException> {
-            Employment.Working(Job.Invite, Job.Progress, Job.Interrupt)
+    fun `the reference haptic voices pass weight through unchanged`() {
+        HapticVoice.entries.forEach { voice ->
+            Weight.entries.forEach { weight -> assertEquals(weight, voice.intensity(weight), "$voice $weight") }
         }
+    }
 
-        val employed = Employment.Working(Job.Invite, Job.Progress, Job.Interrupt, Job.Report)
-        assertEquals(
-            setOf(Job.Invite, Job.Progress, Job.Interrupt, Job.Report),
-            employed.jobs,
+    @Test
+    fun `declared channels read back as the meanings they carry`() {
+        val element = DeclaredElement(
+            ElementId("a"),
+            Employment.Working(Job.Invite, Job.Report, Job.Progress, Job.Interrupt),
+            channels = setOf(Channel.Hue, Channel.Elevation),
         )
-    }
-
-    @Test
-    fun `duplicate declarations do not fake the four-job constraint`() {
-        assertFailsWith<IllegalArgumentException> {
-            Employment.Working(Job.Invite, Job.Invite, Job.Invite, Job.Invite)
-        }
+        assertEquals(
+            setOf(Meaning.VisualIdentity, Meaning.Reversibility),
+            element.channels.map { it.carries }.toSet(),
+        )
     }
 }

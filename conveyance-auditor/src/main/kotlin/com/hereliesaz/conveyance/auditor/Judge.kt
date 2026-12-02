@@ -1,5 +1,8 @@
 package com.hereliesaz.conveyance.auditor
 
+import java.net.URI
+import java.net.URISyntaxException
+
 /**
  * Something that can look at a screen and say what it thinks.
  *
@@ -16,6 +19,7 @@ interface Judge {
     /**
      * @param png the rendered surface, or null when only text is being weighed.
      * @param prompt what to consider.
+     * @throws JudgeFailure when there is no usable answer. Never returns a placeholder instead.
      */
     fun look(png: ByteArray?, prompt: String): String
 }
@@ -58,27 +62,37 @@ object Judges {
      *
      * Every choice is overridable: `CONVEYANCE_JUDGE_URL` and `CONVEYANCE_JUDGE_MODEL` point the
      * compatible client anywhere at all, including a provider not listed here and a local server on
-     * a different port.
+     * a different port, and `CONVEYANCE_JUDGE_MODEL` also names the Claude model when an Anthropic
+     * key is what was found.
+     *
+     * [environment] is where settings are read from; it is the process environment unless a caller
+     * (a test, a host that keeps its own configuration) says otherwise.
      */
-    fun detect(): Judge {
+    fun detect(environment: (String) -> String? = { System.getenv(it) }): Judge {
+        fun env(name: String): String? = environment(name)?.takeIf { it.isNotBlank() }
+        val modelOverride = env("CONVEYANCE_JUDGE_MODEL")
+
         env("CONVEYANCE_JUDGE_URL")?.let { url ->
+            val model = modelOverride ?: DEFAULT_LOCAL_MODEL
             return OpenAiCompatibleJudge(
                 label = "custom",
-                baseUrl = url,
-                model = env("CONVEYANCE_JUDGE_MODEL") ?: DEFAULT_LOCAL_MODEL,
+                baseUrl = withScheme(url),
+                model = model,
                 apiKey = env("CONVEYANCE_JUDGE_KEY"),
             )
         }
 
-        if (!env("ANTHROPIC_API_KEY").isNullOrBlank()) return AnthropicJudge()
+        if (env("ANTHROPIC_API_KEY") != null) {
+            return AnthropicJudge(model = modelOverride ?: AnthropicJudge.DEFAULT_MODEL)
+        }
 
         compatible.forEach { provider ->
             val key = env(provider.key)
-            if (!key.isNullOrBlank()) {
+            if (key != null) {
                 return OpenAiCompatibleJudge(
                     label = provider.label,
                     baseUrl = provider.baseUrl,
-                    model = env("CONVEYANCE_JUDGE_MODEL") ?: provider.model,
+                    model = modelOverride ?: provider.model,
                     apiKey = key,
                 )
             }
@@ -88,16 +102,47 @@ object Judges {
         // no bill -- the audit should be something you can try, not something you have to buy.
         return OpenAiCompatibleJudge(
             label = "local",
-            baseUrl = env("OLLAMA_HOST")?.trimEnd('/')?.plus("/v1") ?: DEFAULT_LOCAL_URL,
-            model = env("CONVEYANCE_JUDGE_MODEL") ?: DEFAULT_LOCAL_MODEL,
+            baseUrl = ollamaUrl(env("OLLAMA_HOST")),
+            model = modelOverride ?: DEFAULT_LOCAL_MODEL,
             apiKey = null,
         )
     }
 
-    private fun env(name: String): String? = System.getenv(name)?.takeIf { it.isNotBlank() }
+    /**
+     * The OpenAI-compatible endpoint of the Ollama that `OLLAMA_HOST` points at.
+     *
+     * Ollama documents that variable as `host`, `host:port` or a URL, not as one always carrying a
+     * scheme, and `0.0.0.0` as the address a server listens on rather than one a client can dial
+     * everywhere. So a missing scheme becomes `http`, a missing port Ollama's own 11434, and a
+     * wildcard address the loopback one.
+     */
+    internal fun ollamaUrl(host: String?): String {
+        val raw = host?.trim()?.takeIf { it.isNotEmpty() } ?: return DEFAULT_LOCAL_URL
+        val uri = parse(withScheme(raw), "OLLAMA_HOST")
+        val hostName = uri.host ?: throw IllegalArgumentException(
+            "OLLAMA_HOST must be host, host:port or a URL; got \"$raw\".",
+        )
+        val port = if (uri.port == -1 && uri.scheme == "http") OLLAMA_PORT else uri.port
+        val authority = (if (hostName == "0.0.0.0") "127.0.0.1" else hostName) +
+            if (port == -1) "" else ":$port"
+        val path = uri.rawPath.orEmpty().trimEnd('/')
+        return "${uri.scheme}://$authority${if (path.endsWith("/v1")) path else "$path/v1"}"
+    }
+
+    /** [url] with `http://` in front of it when it names no scheme, since a bare `host:port` is not a URI. */
+    internal fun withScheme(url: String): String =
+        url.trim().let { if ("://" in it) it else "http://$it" }
+
+    private fun parse(url: String, source: String): URI = try {
+        URI(url)
+    } catch (invalid: URISyntaxException) {
+        throw IllegalArgumentException("$source is not a usable address: \"$url\" (${invalid.reason}).", invalid)
+    }
 
     const val DEFAULT_LOCAL_URL = "http://localhost:11434/v1"
 
     /** A small vision model, because the judge has to be able to see the screen. */
     const val DEFAULT_LOCAL_MODEL = "llama3.2-vision"
+
+    private const val OLLAMA_PORT = 11434
 }

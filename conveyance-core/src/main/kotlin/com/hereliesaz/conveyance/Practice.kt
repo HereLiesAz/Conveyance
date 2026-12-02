@@ -25,16 +25,32 @@ enum class Ceremony {
  * There is no "expert mode" toggle, because a toggle is a preference someone has to be told about,
  * and telling someone about a preference is instruction. Elements simply track their own use.
  *
+ * **The thresholds are judgement.** An act is [Ceremony.Practised] after [practisedAt] uses and
+ * [Ceremony.Fluent] after [fluentAt]. The defaults, 3 and 20, are deliberately low — fluency arrives
+ * faster than designers expect — but nothing was measured to choose them, so a product with
+ * evidence of its own passes its own.
+ *
  * Not thread-safe by design: practice is recorded from wherever interaction is handled, which on
  * every binding this framework targets is a single thread.
  */
-class Practice {
+class Practice(
+    private val practisedAt: Int = PRACTISED_AT,
+    private val fluentAt: Int = FLUENT_AT,
+) {
+
+    init {
+        require(practisedAt >= 1 && practisedAt < fluentAt) {
+            "Practised must come before fluent, and after at least one use: $practisedAt, $fluentAt"
+        }
+    }
 
     private val counts = mutableMapOf<ActId, Int>()
 
-    /** Practised thresholds. Deliberately low: fluency arrives faster than designers expect. */
-    private companion object {
+    companion object {
+        /** Uses after which an act is Practised. */
         const val PRACTISED_AT = 3
+
+        /** Uses after which an act is Fluent. */
         const val FLUENT_AT = 20
     }
 
@@ -45,8 +61,8 @@ class Practice {
     }
 
     fun ceremonyFor(act: ActId): Ceremony = when {
-        count(act) >= FLUENT_AT -> Ceremony.Fluent
-        count(act) >= PRACTISED_AT -> Ceremony.Practised
+        count(act) >= fluentAt -> Ceremony.Fluent
+        count(act) >= practisedAt -> Ceremony.Practised
         else -> Ceremony.Full
     }
 

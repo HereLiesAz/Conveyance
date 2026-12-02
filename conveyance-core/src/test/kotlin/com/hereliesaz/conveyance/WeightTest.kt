@@ -46,12 +46,20 @@ class WeightTest {
     }
 
     @Test
-    fun `wiping everything is always heavy, reversible or not`() {
-        Scope.entries.filter { it == Scope.Everything }.forEach { scope ->
+    fun `a destruction is heavy at every scope, reversible or not`() {
+        val destroy = Consequence.Destroy(s, e)
+        Scope.entries.forEach { scope ->
             listOf(true, false).forEach { reversible ->
-                assertEquals(Weight.Heavy, Weight.of(Consequence.Destroy(s, e), scope, reversible))
+                assertEquals(Weight.Heavy, Weight.of(destroy, scope, reversible), "$scope reversible=$reversible")
             }
         }
+    }
+
+    @Test
+    fun `reversibility never lightens a light consequence`() {
+        val alter = Consequence.Alter(s, "name", e)
+        assertEquals(Weight.Light, Weight.of(alter, Scope.Detail, reversible = true))
+        assertEquals(Weight.Light, Weight.of(alter, Scope.Collection, reversible = true))
     }
 
     @Test
@@ -63,5 +71,15 @@ class WeightTest {
         val rename = Act.alter("rename", s, "name", e)
         assertEquals(Weight.Light, rename.weight)
         assertTrue(rename.weight.ordinal < wipe.weight.ordinal, "Renaming must not feel like wiping.")
+    }
+
+    @Test
+    fun `an act with an inverse weighs less than the same act without one`() {
+        val undo = Act.destroy("undo", s, target = e, inverse = Act.create("redo", s, into = e))
+        val create = Act.create("add", s, into = e, scope = Scope.Collection)
+        val reversibleCreate = Act.create("add.undoable", s, into = e, scope = Scope.Collection, inverse = undo)
+
+        assertEquals(Weight.Heavy, create.weight)
+        assertEquals(Weight.Medium, reversibleCreate.weight)
     }
 }

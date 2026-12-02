@@ -205,10 +205,10 @@ object ConsolidationAdvisor {
         val work = intArrayOf(0)
         for (size in SMALLEST_GROUP..minOf(LARGEST_GROUP, candidates.size)) {
             enumerateConnected(neighbours, size, work) { members ->
-                val jobs = members.flatMapTo(mutableSetOf()) { candidates[it].jobs }
+                val jobs = members.flatMapTo(mutableSetOf<Job>()) { candidates[it].jobs }
                 if (jobs.size >= Employment.MINIMUM_JOBS) {
                     val group = members.map { candidates[it] }
-                    val groupRoles = members.flatMapTo(mutableSetOf()) { roles[it] }
+                    val groupRoles = members.flatMapTo(mutableSetOf<BehavioralRole>()) { roles[it] }
                     found += Group(members, jobs, groupRoles, recipeFor(group, jobs, groupRoles, recipes))
                 }
             }
@@ -217,7 +217,7 @@ object ConsolidationAdvisor {
         val ordered = found.sortedWith(
             compareByDescending<Group> { it.recipe != null }
                 .thenBy { it.members.size }
-                .then { a, b -> compareLexicographically(a.members, b.members) },
+                .thenComparator { a, b -> compareLexicographically(a.members, b.members) },
         )
 
         val used = BooleanArray(candidates.size)

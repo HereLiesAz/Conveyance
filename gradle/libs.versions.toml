@@ -1,20 +1,16 @@
 [versions]
-# Toolchain baseline. AGP 9.5.3 is the current stable release and supports API 37.
-# Kotlin 2.4.20 includes the fix for CVE-2026-53914 (unsafe build-cache deserialization).
+# Toolchain baseline. The Gradle version itself is pinned by gradle/wrapper, not here.
 agp = "9.5.3"
-gradle = "9.9.3"
 kotlin = "2.4.21"
-# Compose Multiplatform: latest stable plugin.
 compose = "1.12.2"
 # material3 is taken for its Expressive shape-morph machinery (MaterialShapes, Morph),
 # which lives there and nowhere else (stable as of 1.5.0). Used as geometry, never as
 # a channel vocabulary -- Conveyance assigns its own meanings and cannot import M3's.
 androidxMaterial3 = "1.5.0"
 compileSdk = "37"
-compileSdkMinor = "1"
 minSdk = "24"
 coroutines = "1.11.0"
-# detekt: required by the KMP Security Pipeline workflow, which runs ./gradlew detekt.
+# detekt runs on every module from the root build; a finding is a report unless -PdetektStrict is set.
 detekt = "1.23.8"
 # The generated API reference, built from the KDoc already written throughout the codebase.
 dokka = "2.3.0"
@@ -23,6 +19,15 @@ anthropic = "3.15.0"
 jackson = "2.23.0"
 
 jvmToolchain = "21"
+
+# What conveyance-demo shows beside the framework. Pinned to released tags, never to a branch:
+# a moving dependency makes the demo build on one day and not the next, and the sibling repos
+# resolve this repo's artifacts in return. docs/COMPATIBILITY.md says which tag goes with which
+# release and what has and has not been checked against this repo's HEAD.
+h2g2 = "0.7.6"
+composableSets = "0.5.1"
+convey = "0.5.1"
+
 # The Android entry point (conveyance-demo-android) is a plain, non-KMP application module --
 # AGP 9 forbids com.android.application and the KMP library plugin in the same module -- so it
 # needs its own Activity host, which needs its own version of the bridge between the two.

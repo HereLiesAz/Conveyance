@@ -30,12 +30,19 @@ kotlin {
             // Preserve the existing source path while the formerly-JVM module becomes KMP.
             kotlin.srcDir("src/main/kotlin")
         }
-        commonTest.dependencies {
-            implementation(kotlin("test"))
-            implementation(libs.kotlinx.coroutines.test)
+        commonTest {
+            // The tests are plain common Kotlin, so every target that can run tests compiles them:
+            // a platform-specific API slipping into the model fails here, not in a consumer.
+            // desktopTest is the CI gate and runs anywhere; jsBrowserTest and wasmJsBrowserTest
+            // additionally need a Chrome binary (set CHROME_BIN), and the Android target has no
+            // host test configured.
+            kotlin.srcDir("src/test/kotlin")
+            dependencies {
+                implementation(kotlin("test"))
+                implementation(libs.kotlinx.coroutines.test)
+            }
         }
         val desktopTest by getting {
-            kotlin.srcDir("src/test/kotlin")
             dependencies {
                 implementation(libs.junit.platform.launcher)
             }
