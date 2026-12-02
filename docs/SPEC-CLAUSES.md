@@ -85,16 +85,16 @@ Each clause also has a **scope**: `model` (the Act model), `grammar` (motion), `
 | [`behavior.tell-budget`](#behavior.tell-budget) | retired | model | §5.1 | [`behavior.tell`](#behavior.tell) |
 | [`behavior.escort`](#behavior.escort) | canon-normative | model | §5.2 | Framework §7; `Route`, `Offer` |
 | [`behavior.ghost`](#behavior.ghost) | canon-normative | model | §5.3 | Rules "Destruction"; `Ghosts`, `Residue` in Compose |
-| [`behavior.ghost-window`](#behavior.ghost-window) | reference-binding | model | §2.1, §5.3 | `Reversal.windowMillis` |
+| [`behavior.ghost-window`](#behavior.ghost-window) | reference-binding | model | §2.1, §5.3 | `Reversal.windowMillis`, `Reversal.Windows` |
 | [`behavior.migration`](#behavior.migration) | reference-binding | model | §5.4 | `Collection` in Compose; `ConveyMigration`; `<convey-migration>` |
 | [`behavior.yield`](#behavior.yield) | canon-normative | model | §5.5, Appendix C.4 | `Verb.Yield`, `Modifier.yielding` |
 | [`behavior.first-move`](#behavior.first-move) | retired | model | §5.6 | none |
 | [`practice.decay`](#practice.decay) | canon-normative | model | §6.3 | `Practice`, `Ceremony` in core |
 | [`practice.thresholds`](#practice.thresholds) | reference-binding | model | §6.3 | core `Practice` (stepped); `convey` and `convey-web` (continuous) |
-| [`conscience.tiers`](#conscience.tiers) | canon-normative | tooling | Appendix C.1 | `Severity`, `Conscience.blocks` in core |
+| [`conscience.tiers`](#conscience.tiers) | canon-normative | tooling | Appendix C.1 | `Severity`, `Evidence`, `Finding.witness`, `Conscience.blocks` in... |
 | [`conscience.relational`](#conscience.relational) | canon-normative | tooling | none | Framework §12; Rules "Dynamic Conscience recommendations" |
 | [`conscience.reasons-not-switches`](#conscience.reasons-not-switches) | canon-normative | tooling | §7 | Framework §§5, 15 |
-| [`conscience.audits`](#conscience.audits) | reference-binding | tooling | §7 audit table | `Audit` (`IdleWorker`, `DeadEnd`, `HeroOfTheHill`), `Census`,... |
+| [`conscience.audits`](#conscience.audits) | reference-binding | tooling | §7 audit table | `Audit`, `Census`, `Label`, the auditor |
 | [`conscience.primary-contention`](#conscience.primary-contention) | retired | tooling | §7 audit 6, §4.1 | [`emphasis.hero-of-the-hill`](#emphasis.hero-of-the-hill) |
 | [`census.chrome-per-act`](#census.chrome-per-act) | canon-normative | tooling | §7.1 | `Census` in core |
 | [`judge.naive-viewer`](#judge.naive-viewer) | reference-binding | tooling | §7.2 | `conveyance-auditor` |
@@ -148,7 +148,7 @@ The old spec recorded three applications. They still hold, and a fourth has join
 |---|---|
 | How a control should animate | The consequence's verb and the two elements' positions |
 | What an element is for | Backing an Act, being a Gate's address, carrying a travelling token, being a consequence's target |
-| How long an undo lasts | The weight of what was destroyed (see [`behavior.ghost-window`](#behavior.ghost-window)) |
+| How long an undo lasts | The scope of what was destroyed, and whether it can be undone at all (see [`behavior.ghost-window`](#behavior.ghost-window)) |
 | How heavy an action feels | Consequence class, scope and reversibility (see [`weight.inertia`](#weight.inertia)) |
 
 When adding a parameter, the first question is not "what should its default be" but "why does the framework not already know this".
@@ -332,7 +332,7 @@ Resourceful minimalism made checkable. Jobs are enumerable ([`employment.jobs`](
 The wrong response is to pad a declaration with imaginary jobs. The right response is to redesign the object.
 
 <a id="employment.jobs"></a>
-### employment.jobs: the twelve jobs
+### employment.jobs: the jobs an element can do
 
 **Status:** canon-normative · **Scope:** model · **Old:** §4.3 (inside old Part IV, "Channel Economy"); this is the section downstream code cites as "Part IV" · **Current:** Framework Appendix C; `Job` in core
 
@@ -349,7 +349,7 @@ The wrong response is to pad a declaration with imaginary jobs. The right respon
 | Warn | shows risk |
 | Navigate | moves you |
 | Interrupt | stops what it started |
-| Receive | is where an Act's visible consequence lands (added since the old spec; eleven jobs became twelve) |
+| Receive | is where an Act's visible consequence lands (added since the old spec; eleven jobs became twelve; `Job.count` is the authoritative number) |
 
 <a id="employment.derivation"></a>
 ### employment.derivation: jobs the graph can prove are credited, not typed
@@ -365,7 +365,7 @@ The old Part IV (§4.3) said the opposite ("the type never infers them") and §7
 
 **Status:** canon-normative · **Scope:** model · **Old:** §4.3 ("deliberately exempt rather than padded to fit") · **Current:** Framework §5; Rules "Employment"
 
-`Employment.Ambient` is for things intentionally not operational: ground, texture, atmosphere, breathing room, ornament, illustration. It says *this is not a working element*, which is not the same as "ignore the four-job rule". An Ambient element does not offer an Act; one that does is contradicting its own declaration, and Conscience reports that contradiction rather than accepting the exemption. Ambient is not a loophole.
+`Employment.Ambient` is for things intentionally not operational: ground, texture, atmosphere, breathing room, ornament, illustration. It says *this is not a working element*, which is not the same as "ignore the four-job rule". An Ambient element does not offer an Act; one that does is contradicting its own declaration, and Conscience reports that contradiction as an error (`Audit.AmbientThatWorks`, proven from the declaration and the registry) rather than accepting the exemption. Ambient is not a loophole.
 
 <a id="employment.ambient-budget"></a>
 ### employment.ambient-budget: ambient elements are budgeted per surface
@@ -625,7 +625,7 @@ The kinetic-typography engine is not reserved for short kinetic phrases or inter
 
 **Status:** reference-binding · **Scope:** model · **Old:** §6.1 ("Text is not banned. Instruction is.") · **Current:** `Label` in core; Rules "Trusting chrome"
 
-Text in chrome names subjects, names Acts and shows values; user-generated content is not the framework's to police. What is absent is the sentence that describes the UI to itself ("Tap here to…"), the explanation of state, the warning before the fact where a reversal would do, the report after the fact the element could have settled into, and help text, tooltips, hints and feature tours standing in for design. In the reference binding the principle is enforced at construction: `Label` rejects instructional filler. Documentation, user-authored text, narrative copy and necessary warnings are **content**, not chrome, and are outside the rule.
+Text in chrome names subjects, names Acts and shows values; user-generated content is not the framework's to police. What is absent is the sentence that describes the UI to itself ("Tap here to…"), the explanation of state, the warning before the fact where a reversal would do, the report after the fact the element could have settled into, and help text, tooltips, hints and feature tours standing in for design. In the reference binding the principle is enforced at construction: `Label` rejects the unambiguous forms of instruction, a politeness or minimising word (`please`, `simply`) or a gesture verb (`tap`, `click`, `press`, `swipe`, `drag`, `select`, `choose`) used as a command, alone, pointing at the interface (`Tap here`) or governed into one (`just tap`). The same words doing something else (`Press releases`, `Select all`, `Just now`) pass, because the rule is a heuristic and not a copy editor. The named opt-out is `Content`: documentation, user-authored text, narrative copy, necessary warnings, and a name that merely resembles an instruction are content, not chrome, and are outside the rule.
 
 <a id="chrome.four-word-rule"></a>
 ### chrome.four-word-rule: chrome strings are four words or fewer
@@ -694,11 +694,11 @@ A destroyed subject collapses in place and leaves a Ghost: a compressed residue 
 "Ghost", in this spec, means this and only this. It is unrelated to `convey`'s `ConveyWeight.Ghost`, a decorative tier of a four-level hierarchy. See Rules, "Destruction".
 
 <a id="behavior.ghost-window"></a>
-### behavior.ghost-window: the residue's lifetime scales with weight
+### behavior.ghost-window: the residue's lifetime scales with what was destroyed
 
-**Status:** reference-binding · **Scope:** model · **Old:** §2.1, §5.3 ("for a window proportional to the act's weight") · **Current:** `Reversal.windowMillis`
+**Status:** reference-binding · **Scope:** model · **Old:** §2.1, §5.3 ("for a window proportional to the act's weight") · **Current:** `Reversal.windowMillis`, `Reversal.Windows`
 
-How long a residue stays recoverable is derived from the weight of what was destroyed, not chosen. The reference values are 4, 10 and 30 seconds for Light, Medium and Heavy; they have no principled derivation and a binding may scale them differently. What is normative is that the window grows with weight and that nothing the person cannot take back is released early.
+How long a residue stays recoverable is derived, not chosen, and it is derived from the **scope** of what was destroyed (`Detail`, `Item`, `Collection`, `Everything`) and from whether an inverse exists, not from weight: every destruction is `Heavy`, so a window keyed on weight could only ever return one value. The reference values are 4, 10, 30 and 60 seconds, strictly increasing with scope; a destruction with no inverse (`Act.destroyIrreversibly`) has no window, 0, because there is nothing to hold open. The numbers are judgement with no study behind them, and a binding may scale them (`Reversal.Windows`). What is normative is that the window grows with scope and that nothing the person can take back is released early.
 
 <a id="behavior.migration"></a>
 ### behavior.migration: the empty state is the creation control, which then moves home
@@ -750,9 +750,9 @@ Core steps ceremony at 3 uses (Practised) and 20 uses (Fluent) and owes a Tell a
 <a id="conscience.tiers"></a>
 ### conscience.tiers: blocking errors and non-blocking warnings, and the report says which
 
-**Status:** canon-normative · **Scope:** tooling · **Old:** Appendix C.1 · **Current:** `Severity`, `Conscience.blocks` in core
+**Status:** canon-normative · **Scope:** tooling · **Old:** Appendix C.1 · **Current:** `Severity`, `Evidence`, `Finding.witness`, `Conscience.blocks` in core
 
-Audits split into blocking errors and non-blocking warnings, with machine-readable output alongside the human report. Conservative static analysis cannot see every dynamic case, but silence is the more expensive lie: a warning that cannot be proven is still worth emitting and not worth blocking on. Tier assignment is part of the audit's definition. **Honest status:** every finding the reference Conscience emits is a `Warning`; nothing in the shipped build blocks on it.
+Audits split into blocking errors and non-blocking warnings, with machine-readable output alongside the human report. Conservative static analysis cannot see every dynamic case, but silence is the more expensive lie: a warning that cannot be proven is still worth emitting and not worth blocking on. Tier assignment is part of the audit's definition. Severity is evidence: an error rests on a fact the declarations or the live registry prove and prints the witness; a finding that rests on inference is a warning. **Honest status:** the reference Conscience emits both tiers and `Conscience.blocks()` reports whether any error exists, but nothing in the shipped build calls it; a product that wants a failing build asserts it from a test.
 
 <a id="conscience.relational"></a>
 ### conscience.relational: judge the surface as a system
@@ -771,7 +771,7 @@ No counter can tell which detail was necessary or which chrome could be struck. 
 <a id="conscience.audits"></a>
 ### conscience.audits: what each of the old eleven audits became
 
-**Status:** reference-binding · **Scope:** tooling · **Old:** §7 audit table · **Current:** `Audit` (`IdleWorker`, `DeadEnd`, `HeroOfTheHill`), `Census`, `Label`, the auditor
+**Status:** reference-binding · **Scope:** tooling · **Old:** §7 audit table · **Current:** `Audit`, `Census`, `Label`, the auditor
 
 | # | Old audit | Fate |
 |---|---|---|
@@ -784,8 +784,10 @@ No counter can tell which detail was necessary or which chrome could be struck. 
 | 7 | Keystone Budget | Retired ([`keystone.budget`](#keystone.budget)). |
 | 8 | Reversibility | Structural: `destroy` requires an inverse ([`reversibility.inverse`](#reversibility.inverse)). |
 | 9 | Channel | Retired with the constitution ([`channels.global-assignment`](#channels.global-assignment)). |
-| 10 | Dead End | Kept as `Audit.DeadEnd` ([`gate.address`](#gate.address)). |
+| 10 | Dead End | Kept as `Audit.DeadEnd` ([`gate.address`](#gate.address)); an error, since a gate whose resolver is not composed is proven. |
 | 11 | Necessary Detail | Kept as a judgement run by the auditor ([`test.necessary-detail`](#test.necessary-detail)). |
+
+Audits the reference Conscience has that the old table did not: `AmbientThatWorks` (error), `UnreachableAct` (error), `OrphanedPlace` (error), `CensusMismatch` (error), `MuteInvitation` (warning), `ContestedAddress` (warning), `CrowdedSurface` (warning). `HeroOfTheHill` is a warning that rests on proven evidence. The enum `Audit` is the list; this one is checked against it.
 
 <a id="conscience.primary-contention"></a>
 ### conscience.primary-contention: more than one primary-rank element is live
@@ -802,6 +804,8 @@ Withdrawn with colour-as-rank ([`channels.hue-rank`](#channels.hue-rank)). The o
 Twain's fourth rule, that the personages shall exhibit a sufficient excuse for being there, is the only rule on his list that can be taken as a continuous measurement without a person. The naive metric, elements divided by acts, is wrong, because it punishes any screen holding content; a gallery of fifty photographs is not fifty times worse than a gallery of one. What does not scale with data, and so is worth counting, is **chrome**: the elements that are the product talking rather than its subject matter. Content earns its place by being what the person came for; chrome has to argue for itself. The number is **chrome per act**, reported rather than enforced, because no counter can tell which chrome could be struck without loss.
 
 Two counts are not matters of taste at all, and both are defects: **unreachable acts** (offered, with nothing on screen to reach them by) and **mute invitations** (an element that invites, attached to no act, a promise with nothing behind it).
+
+In the reference Conscience, an unreachable act is an error, because the census proves it. A mute invitation is a warning. The chrome-per-act line is `Census.CROWDED`, 4 chrome elements per act, and crossing it is a warning that asks for an explanation, never a failure; four is a judgement, nothing was fitted to produce it.
 
 <a id="judge.naive-viewer"></a>
 ### judge.naive-viewer: the auditor's viewer has never seen the product

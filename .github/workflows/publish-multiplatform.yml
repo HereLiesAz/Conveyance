@@ -1,36 +1,56 @@
 name: Publish multiplatform libraries
+
+# Publishes conveyance-core, conveyance-compose and conveyance-auditor to GitHub Packages.
+# The version is version.properties. Run it from main, or from the release tag, which must
+# match. `version` overrides the file for a one-off, e.g. a re-publish under a new immutable
+# number after a bad upload.
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: New immutable Maven release version (major.minor.patch)
-        required: true
+        description: Override version.properties (major.minor.patch). Empty uses the file.
+        required: false
         type: string
 permissions:
   contents: read
   packages: write
 jobs:
   publish:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      RELEASE_VERSION: ${{ inputs.version }}
+      VERSION_OVERRIDE: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
           java-version: '21'
-      - name: Validate version
+      - name: Resolve and validate the version
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-      - name: Test and publish all library targets
+          declared="$(sed -n 's/^version=//p' version.properties | tr -d '\r ')"
+          release="${VERSION_OVERRIDE:-$declared}"
+          [[ "$release" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::'$release' is not major.minor.patch."; exit 1; }
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "$release" ]]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match the version being published ($release)."
+            exit 1
+          fi
+          echo "RELEASE_VERSION=$release" >> "$GITHUB_ENV"
+      - name: Test
         shell: bash
         run: |
           set -euo pipefail
-          ./gradlew :conveyance-core:desktopTest :conveyance-compose:desktopTest -PpublicationVersion="$RELEASE_VERSION"
-          ./gradlew :conveyance-core:publishAllPublicationsToGitHubPackagesRepository :conveyance-compose:publishAllPublicationsToGitHubPackagesRepository -PpublicationVersion="$RELEASE_VERSION"
+          ./gradlew :conveyance-core:desktopTest :conveyance-compose:desktopTest :conveyance-auditor:test -PpublicationVersion="$RELEASE_VERSION"
+      - name: Publish all library targets
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew \
+            :conveyance-core:publishAllPublicationsToGitHubPackagesRepository \
+            :conveyance-compose:publishAllPublicationsToGitHubPackagesRepository \
+            :conveyance-auditor:publishAllPublicationsToGitHubPackagesRepository \
+            -PpublicationVersion="$RELEASE_VERSION"

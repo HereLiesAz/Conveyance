@@ -28,7 +28,8 @@ kotlin {
             implementation(compose.ui)
         }
         // The five composable-set libraries, for the style showcase alongside the photograph
-        // gallery. Each is published via AGP's split-module KMP layout: a root artifact plus
+        // gallery, at the tags libs.versions.toml pins. Each is published via AGP's split-module
+        // KMP layout: a root artifact plus
         // separate "-android"/"-desktop" coordinates joined by Gradle Module Metadata
         // "available-at" redirects. Gradle resolves BOTH of a dependency's "available-at" targets
         // as real graph nodes any time this project configures more than one Kotlin target
@@ -38,17 +39,18 @@ kotlin {
         // split module is *also* required directly by desktopCompileClasspath and fails, since it
         // correctly has no jvm-platform variant to offer) -- regardless of which source set
         // declares the dependency. Excluding each split coordinate that a given target will never
-        // need stops Gradle from attempting to resolve it at all. See HereLiesAz/Conveyance#36.
-        val fiveComposableSets = listOf(
-            "conveyance-h2g2",
-            "conveyance-expressive",
-            "conveyance-liquid",
-            "conveyance-bacterium",
-            "conveyance-space",
+        // need stops Gradle from attempting to resolve it at all. See HereLiesAz/Conveyance#38.
+        // h2g2 releases on its own line; the other four share one.
+        val fiveComposableSets = mapOf(
+            "conveyance-h2g2" to libs.versions.h2g2.get(),
+            "conveyance-expressive" to libs.versions.composableSets.get(),
+            "conveyance-liquid" to libs.versions.composableSets.get(),
+            "conveyance-bacterium" to libs.versions.composableSets.get(),
+            "conveyance-space" to libs.versions.composableSets.get(),
         )
         fun org.jetbrains.kotlin.gradle.plugin.KotlinDependencyHandler.addFiveComposableSets(unneededSplitSuffix: String) {
-            fiveComposableSets.forEach { name ->
-                implementation("com.github.HereLiesAz:$name:main-SNAPSHOT") {
+            fiveComposableSets.forEach { (name, version) ->
+                implementation("com.github.HereLiesAz:$name:$version") {
                     // Transitively depends on this same repo's own conveyance-core/-compose
                     // artifacts via JitPack; excluded since `project(":conveyance-compose")` in
                     // commonMain (which itself depends on `project(":conveyance-core")`) already
@@ -56,6 +58,9 @@ kotlin {
                     // the JitPack jar and the local project would define the identical classes on
                     // the same classpath.
                     exclude(group = "com.github.HereLiesAz.Conveyance")
+                    // conveyance-h2g2 0.7.6 names the same artifacts with a lower-case group, and
+                    // Gradle compares groups case-sensitively.
+                    exclude(group = "com.github.HereLiesAz.conveyance")
                     exclude(group = "com.github.HereLiesAz.$name", module = "$name-$unneededSplitSuffix")
                 }
             }
@@ -66,7 +71,7 @@ kotlin {
             // dotted-group coordinate resolves through real Gradle Module Metadata straight to one
             // platform variant, with no separate "-android"/"-desktop" artifact ever appearing in
             // the graph), so it needs no unneededSplitSuffix exclude either.
-            implementation("com.github.HereLiesAz.convey:convey:main-SNAPSHOT")
+            implementation("com.github.HereLiesAz.convey:convey:${libs.versions.convey.get()}")
         }
         val androidMain by getting {
             dependencies { addFiveComposableSets(unneededSplitSuffix = "desktop") }

@@ -1,8 +1,6 @@
 import io.gitlab.arturbosch.detekt.extensions.DetektExtension
 import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.publish.maven.MavenPublication
-import org.jetbrains.dokka.gradle.formats.DokkaFormatPlugin
-import org.jetbrains.dokka.gradle.internal.InternalDokkaGradlePluginApi
 
 // Every plugin is resolved once here, so a subproject's `alias(...)` only applies it.
 // Declaring a version in two places is how a build starts needing a manual.
@@ -17,19 +15,21 @@ plugins {
     alias(libs.plugins.dokka)
 }
 
-// Root-level Markdown aggregation, alongside the HTML aggregation `alias(libs.plugins.dokka)`
-// above already gives the root project -- GitHub wikis render Markdown (via Gollum), not a
-// static HTML site with its own CSS/JS assets. See .github/workflows/publish-docs.yml.
-apply<DokkaMarkdownPlugin>()
+// One API reference across the publishable modules: `./gradlew dokkaGenerate` writes it to
+// build/dokka/html. The demo modules are applications, not API surface, so they are not listed.
+dependencies {
+    dokka(project(":conveyance-core"))
+    dokka(project(":conveyance-compose"))
+    dokka(project(":conveyance-auditor"))
+}
 
-// Coordinates every publishable module shares. The version is read from version.properties --
-// the same file CI stamps releases from -- so there is exactly one place a version lives.
-// JitPack overrides both group and version from the git tag it builds; this is what a local
-// `publishToMavenLocal` produces.
+// Coordinates every publishable module shares. The version lives in version.properties and
+// nowhere else: a release changes that one line and is tagged with the same value, and
+// publish-multiplatform.yml refuses a tag that disagrees. `-PpublicationVersion=` overrides it
+// for a publish run; JitPack replaces group and version with the git tag it builds.
 val conveyanceVersion: String = java.util.Properties().run {
     rootProject.file("version.properties").inputStream().use { load(it) }
-    listOf("versionMajor", "versionMinor", "versionPatch", "versionBuild")
-        .joinToString(".") { getProperty(it).trim() }
+    getProperty("version").trim()
 }
 
 allprojects {
@@ -37,42 +37,31 @@ allprojects {
     version = providers.gradleProperty("publicationVersion").orElse(conveyanceVersion).get()
 }
 
-// The KMP Security Pipeline workflow runs `./gradlew detekt`, so the task has to exist at the root
-// and reach every module. Without this it fails with "task not found" on every push.
 subprojects {
     apply(plugin = "io.gitlab.arturbosch.detekt")
-
-    // The demo modules depend on the five composable-set libraries' `main-SNAPSHOT` -- a genuinely
-    // moving target on JitPack, rebuilt on every push to those repos' own `main`. Gradle's default
-    // cache policy for "-SNAPSHOT"-suffixed ("changing") modules is to trust a resolved version for
-    // 24 hours before re-checking, which is exactly wrong here: a CI run minutes after one of those
-    // repos pushed a fix would keep resolving the stale version its own cache (or a restored
-    // GitHub Actions cache) already had, never seeing the fix land. Forcing a 0-second cache window
-    // is the correct policy for a dependency that is deliberately never actually stable.
-    if (name == "conveyance-demo" || name == "conveyance-demo-android") {
-        configurations.all { resolutionStrategy.cacheChangingModulesFor(0, "seconds") }
-    }
 
     // The demo is an application built to prove the framework, not a piece of the framework's
     // API surface -- there is nothing there a consumer needs a reference for. Its Android launcher
     // is even less of one: an Activity and a manifest, nothing else.
     if (name != "conveyance-demo" && name != "conveyance-demo-android") {
         apply(plugin = "org.jetbrains.dokka")
-        // GitHub wikis render Markdown (via Gollum), not a static HTML site with its own CSS/JS
-        // assets -- Dokka's default output. This adds GitHub-Flavored-Markdown as an additional
-        // output format (`dokkaGenerateMarkdown`, aggregating across subprojects the same way
-        // `dokkaGenerateHtml` already does) so the API reference can be pushed straight into the
-        // wiki repo -- see .github/workflows/publish-docs.yml.
-        apply<DokkaMarkdownPlugin>()
     }
 
     extensions.configure<DetektExtension> {
         parallel = true
         buildUponDefaultConfig = true
         config.setFrom(rootProject.files("config/detekt/detekt.yml"))
+        // Kotlin Multiplatform keeps its code in src/commonMain, src/desktopMain and so on;
+        // detekt's default source list (src/main/kotlin and friends) would skip all of it.
+        source.setFrom(layout.projectDirectory.dir("src"))
+        // A module's accepted findings live in config/detekt/baseline-<module>.xml, so new
+        // findings are what a run reports.
+        val baselineFile = rootProject.file("config/detekt/baseline-$name.xml")
+        if (baselineFile.exists()) baseline = baselineFile
         // A rule violation is a report, not a broken build. The Conscience is the layer that
         // blocks, and it blocks on the framework's own laws rather than on style.
-        ignoreFailures = true
+        // -PdetektStrict turns the report into a failure.
+        ignoreFailures = !providers.gradleProperty("detektStrict").isPresent
         basePath = rootProject.projectDir.absolutePath
     }
 
@@ -118,18 +107,6 @@ subprojects {
                     }
                 }
             }
-        }
-    }
-}
-
-@OptIn(InternalDokkaGradlePluginApi::class)
-abstract class DokkaMarkdownPlugin : DokkaFormatPlugin(formatName = "markdown") {
-    override fun DokkaFormatPlugin.DokkaFormatPluginContext.configure() {
-        project.dependencies {
-            dokkaPlugin(dokka("gfm-plugin"))
-            formatDependencies.dokkaPublicationPluginClasspathApiOnly.dependencies.addLater(
-                dokka("gfm-template-processing-plugin")
-            )
         }
     }
 }

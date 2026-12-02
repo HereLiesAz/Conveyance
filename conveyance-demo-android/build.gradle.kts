@@ -10,6 +10,10 @@ plugins {
     alias(libs.plugins.compose)
 }
 
+// The launcher takes its version from the same version.properties every published module does,
+// so there is no second number to forget. versionCode packs major.minor.patch as MMmmpp.
+val releaseParts = project.version.toString().substringBefore('-').split('.').map { it.toInt() }
+
 android {
     namespace = "com.hereliesaz.conveyance.demo.android"
     compileSdk = libs.versions.compileSdk.get().toInt()
@@ -18,8 +22,8 @@ android {
         applicationId = "com.hereliesaz.conveyance.demo.android"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.compileSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = releaseParts[0] * 10_000 + releaseParts[1] * 100 + releaseParts[2]
+        versionName = project.version.toString()
     }
 
     compileOptions {
