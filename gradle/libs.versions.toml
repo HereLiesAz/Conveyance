@@ -3,10 +3,6 @@
 agp = "9.5.3"
 kotlin = "2.4.21"
 compose = "1.12.2"
-# material3 is taken for its Expressive shape-morph machinery (MaterialShapes, Morph),
-# which lives there and nowhere else (stable as of 1.5.0). Used as geometry, never as
-# a channel vocabulary -- Conveyance assigns its own meanings and cannot import M3's.
-androidxMaterial3 = "1.5.0"
 compileSdk = "37"
 minSdk = "24"
 coroutines = "1.11.0"
@@ -37,7 +33,6 @@ androidxActivityCompose = "1.13.0"
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version = "6.1.3" }
-androidx-material3 = { module = "androidx.compose.material3:material3", version.ref = "androidxMaterial3" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidxActivityCompose" }
 anthropic-java = { module = "com.anthropic:anthropic-java", version.ref = "anthropic" }
 jackson-kotlin = { module = "com.fasterxml.jackson.module:jackson-module-kotlin", version.ref = "jackson" }

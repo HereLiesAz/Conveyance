@@ -39,10 +39,10 @@ kotlin {
             @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
             implementation(compose.uiTest)
         }
-        // material3 is present for its Expressive geometry -- MaterialShapes and Morph -- and for
-        // nothing else. Conveyance assigns its own channel meanings and cannot import M3's.
+        // The platform's own Back and its reduce-motion setting are the two things common code
+        // cannot read; Platform.android.kt is where they are read.
         androidMain.dependencies {
-            implementation(libs.androidx.material3)
+            implementation(libs.androidx.activity.compose)
         }
         val desktopTest by getting {
             dependencies {
