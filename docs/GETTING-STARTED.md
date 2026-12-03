@@ -31,7 +31,7 @@ dependencies {
 }
 ~~~
 
-`<tag>` is a git tag such as `0.5.2` (the badge at the top of the [README](../README.md) links to the list of builds), or `main-SNAPSHOT` for the tip of `main`. `conveyance-compose` already brings `conveyance-core`.
+`<tag>` is a git tag such as `0.5.4` (the badge at the top of the [README](../README.md) links to the list of builds), or `main-SNAPSHOT` for the tip of `main`. `conveyance-compose` already brings `conveyance-core`.
 
 If your project targets more than one Kotlin platform you may hit a Gradle resolution failure on the split `-android` / `-desktop` artifacts; the per-target exclude that fixes it is in [Publishing](PUBLISHING.md#a-gotcha-for-consumers-with-more-than-one-kotlin-target).
 

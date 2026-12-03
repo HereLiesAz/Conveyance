@@ -11,9 +11,10 @@ import com.hereliesaz.conveyance.SubjectId
 /**
  * One photograph, and whose hands it is in.
  *
- * A sent photograph stays in the tray as a row held by its recipient rather than leaving the list.
- * That is what lets the place it was sent from shrink into a slot that really exists, and what gives
- * the Send's inverse something to act on: a recall is only an act if there is something to recall.
+ * A sent photograph stays in the roll as a row held by its recipient rather than leaving the list.
+ * That is what lets the place it was opened from shrink back into a slot that really exists, and what
+ * gives the Send's inverse something to act on: a recall is only an act if there is something to
+ * recall. Which picture it is follows from [number] ([Photographs.of]).
  */
 data class Shot(val number: Int, val holder: String? = null) {
     val subject: SubjectId get() = SubjectId("photo.$number")
@@ -59,6 +60,9 @@ class GalleryState(initialShots: List<Shot>, initialMinted: Int, initialChosen: 
     }
 
     fun heldBy(person: String): Int = shots.count { it.holder == person }
+
+    /** The last photograph in the roll that [person] holds, which is what their face shows. */
+    fun latestHeldBy(person: String): Shot? = shots.lastOrNull { it.holder == person }
 
     private fun replace(number: Int, change: (Shot) -> Shot) {
         val at = shots.indexOfFirst { it.number == number }

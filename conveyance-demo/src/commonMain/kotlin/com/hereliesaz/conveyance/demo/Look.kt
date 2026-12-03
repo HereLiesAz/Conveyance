@@ -1,58 +1,38 @@
 package com.hereliesaz.conveyance.demo
 
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import com.hereliesaz.conveyance.Rank
 
 /**
- * This demo's local visual language.
+ * This demo's whole interface palette, and it has no hue in it.
  *
- * These choices are not Conveyance channel law. The framework provides semantic relationships and a
- * reference channel vocabulary; a product is free to establish another coherent visual grammar. In
- * this sample, a small rank palette is convenient compositional shorthand, while photographs use
- * their own identity-rich colour because their colour belongs to the content itself.
+ * The photographs are the only colour on screen. Colour does not carry rank in this framework
+ * (`channels.hue-rank` is retired; rank is the Act outline, `emphasis.ladder`), and an interface
+ * that spends a hue on its controls competes with the one thing a camera roll is for. The Heroic Act
+ * is told apart by size and position: it is the photograph itself, edge to edge.
+ *
+ * Every value here is a neutral grey, which `DemoAudit` checks, so a rank colour cannot creep back
+ * in by accident.
  */
 object Look {
-    val ground = Color(0xFF0B0C10)
-    val ink = Color(0xFFF4F5F8)
+    /** Pure black: photographs read best on nothing. */
+    val ground = Color(0xFF000000)
 
-    /** Secondary ink on [ground]: 6.1:1, where the earlier 0xFF6E7482 gave 4.18:1. */
-    val quiet = Color(0xFF8A90A0)
+    val ink = Color(0xFFFFFFFF)
 
-    /** Demo-local prominence colours. This does not mean Channel.Hue universally carries rank. */
-    fun rank(rank: Rank): Color = when (rank) {
-        Rank.Primary -> Color(0xFFFFC24B)
-        Rank.Secondary -> Color(0xFF2A2F3A)
-        Rank.Tertiary -> Color(0xFF171A21)
-    }
+    /** Secondary ink, for glyphs that are not the point: 7.4:1 on [ground]. */
+    val quiet = Color(0xFF9A9A9A)
 
-    /** In this demo, chroma is used to show how recently/often a destination has been active. */
-    fun heat(fraction: Float): Color =
-        Color(0xFFFFC24B).copy(alpha = (0.10f + 0.75f * fraction).coerceIn(0f, 1f))
+    /** What a face is drawn on before it holds anything. White ink on it is 16.7:1. */
+    val surface = Color(0xFF1E1E1E)
 
     /**
-     * What a face is drawn with once it has received [count] photographs.
+     * Laid over a photograph a face holds, under its initial.
      *
-     * Warmth is quantised to quarters because the ink on top has to stay legible across the whole
-     * range: between roughly 0.55 and 0.6 of heat neither light nor dark ink reaches 4.5:1, so the
-     * steps are chosen to land either side of that gap rather than inside it.
+     * Chosen for the worst case, a pure white photograph: white ink still reads at 5.7:1 through it
+     * (`DemoAudit` checks the arithmetic), so the initial is legible whatever the picture is.
      */
-    fun faceSurface(count: Int): Color =
-        if (count > 0) heat(count.coerceAtMost(4) / 4f) else rank(Rank.Secondary)
+    val scrim = Color(0x99000000)
 
-    /** The ink that reads on [faceSurface] for the same [count]. */
-    fun faceInk(count: Int): Color = if (count >= 3) ground else ink
-
-    /** Content identity rather than interface chrome. */
-    fun photograph(seed: Int): Brush {
-        val palettes = listOf(
-            listOf(Color(0xFFEF6C5A), Color(0xFF8E2E58), Color(0xFF2B1B3D)),
-            listOf(Color(0xFF6FD3C7), Color(0xFF2B7A9B), Color(0xFF16304A)),
-            listOf(Color(0xFFF3C969), Color(0xFFCC7A2B), Color(0xFF4A2418)),
-            listOf(Color(0xFFA8D06B), Color(0xFF3E8B5A), Color(0xFF13301F)),
-            listOf(Color(0xFFB79BE8), Color(0xFF5C4A9B), Color(0xFF1E1A33)),
-            listOf(Color(0xFF8FB4FF), Color(0xFF2F5BA8), Color(0xFF121C33)),
-        )
-        return Brush.linearGradient(palettes[seed.mod(palettes.size)])
-    }
+    /** Every colour the interface draws with, for the audit. */
+    val palette: List<Color> get() = listOf(ground, ink, quiet, surface, scrim)
 }

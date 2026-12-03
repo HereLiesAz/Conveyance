@@ -6,7 +6,7 @@ The manifesto is implemented by several repositories that release independently.
 
 | Repository | What it is | Uses this repository's artifacts | Latest tag | Notes |
 |---|---|---|---|---|
-| [Conveyance](https://github.com/HereLiesAz/Conveyance) | The canon (this documentation) and the reference SDK: `conveyance-core`, `conveyance-compose`, `conveyance-auditor` | | `0.5.2` | `version.properties` says `0.5.3`, which is the next release and is not tagged yet. |
+| [Conveyance](https://github.com/HereLiesAz/Conveyance) | The canon (this documentation) and the reference SDK: `conveyance-core`, `conveyance-compose`, `conveyance-auditor` | | `0.5.4` | `version.properties` says `0.5.4`, the tagged release. |
 | [convey](https://github.com/HereLiesAz/convey) | A Compose Multiplatform design system with a WordNet and VerbNet backed kinetic-typography layer | No | `0.5.1` | Written against the 2026-09-02 spec, not against this SDK. Implements the typography profile. |
 | [convey-web](https://github.com/HereLiesAz/convey-web) | The same ideas as native Web Components, in TypeScript | No | `0.5.1` | `package.json` says `0.1.0`; the tag and the file disagree. Implements the typography profile. |
 | `conveyance-h2g2` | A composable set | Yes | `0.7.6` | Its own release line. |
@@ -26,7 +26,7 @@ Read from the published POMs on JitPack on 2026-12-02, not from the repositories
 | `conveyance-bacterium` | `0.5.1` | `0.5.0` |
 | `conveyance-space` | `0.5.1` | `0.5.0` |
 
-So four of the five sets were compiled against an SDK two releases older than the current tag, and none against `0.5.3`.
+So four of the five sets were compiled against an SDK two releases older than the current tag, and none against `0.5.4`.
 
 ### Profiles
 
@@ -69,7 +69,7 @@ Two reasons the demo is opt-in. The sets depend on this repository's JitPack art
 
 The pins live in [`gradle/libs.versions.toml`](../gradle/libs.versions.toml): `h2g2 = "0.7.6"`, `composableSets = "0.5.1"`, `convey = "0.5.1"`. A tag never changes, so the demo builds the same tomorrow.
 
-**What is not checked.** The sets resolve canon artifacts at `0.5.0` and `0.5.2` (table above), but the demo excludes those and puts this repository's current classes on the classpath instead, so it runs the old sets against new SDK code. A set that calls something changed since its tag can compile and then fail at run time. Nothing has shown the pinned tags link against `0.5.3`: the demo job in CI is non-blocking for that reason, and it should become blocking once one run passes. The pins were chosen because they are the latest tags that resolve on JitPack, not because they were tested against this commit.
+**What is not checked.** The sets resolve canon artifacts at `0.5.0` and `0.5.2` (table above), but the demo excludes those and puts this repository's current classes on the classpath instead, so it runs the old sets against new SDK code. A set that calls something changed since its tag can compile and then fail at run time. Nothing has shown the pinned tags link against `0.5.4`: the demo job in CI is non-blocking for that reason, and it should become blocking once one run passes. The pins were chosen because they are the latest tags that resolve on JitPack, not because they were tested against this commit.
 
 ### Moving a pin
 
