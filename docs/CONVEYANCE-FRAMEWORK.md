@@ -393,7 +393,7 @@ Conveyance wants the first and has no use for the second.
 
 Channels are how a person perceives meaning, and some people perceive none of them visually. The Act model already knows an Act's consequence, gate, inverse and state, so it can describe all of them to assistive technology without anyone writing prose on the screen. Critical state must also stay legible without color alone.
 
-This is a requirement, not a description of what ships. The Compose binding currently emits no accessibility semantics, and `reducedMotion` is a host parameter that is not read from the operating system. See [`access.semantic-layer`](SPEC-CLAUSES.md#access.semantic-layer) and [TODO](TODO.md).
+This is a requirement, and the Compose binding meets part of it. `Offer`, `Form`, the collection's residue and an escorted element emit semantics whose words `Speech.kt` derives from the model; an Escort moves focus to the gate; the host reads the platform's reduced-motion setting on Android, JS and wasm (desktop reports none), once per composition, unless the host passes `reducedMotion`. Focus does not follow continuity into an entered place, and a new residue is announced but not focused. See [`access.semantic-layer`](SPEC-CLAUSES.md#access.semantic-layer) and [TODO](TODO.md).
 
 ### Visual tension is allowed to work
 
@@ -490,7 +490,7 @@ That gives Conscience enough evidence to reason about the surface as a system.
 
 ### Compact findings
 
-Conscience reports. It does not gate anything on its own: nothing in this repository calls `Conscience.blocks()`, so no Gradle task or CI step fails on a finding. To gate, call `Conscience.audit` over the registry's `auditFrame()` from a test and assert `!Conscience.blocks(findings)`.
+Conscience reports. It does not gate anything on its own, and nothing in this repository calls `Conscience.blocks()`. The one place a finding fails a build is `conveyance-demo`'s `DemoAudit` (desktop test), which asserts the demo's tray and detail screens have no `Error` findings; it runs only in the opt-in demo build, and CI's `demo` job is non-blocking (`continue-on-error`). To gate, call `Conscience.audit` over the registry's `auditFrame()` from a test and assert `!Conscience.blocks(findings)`.
 
 Severity is evidence, not mood. A finding is an `Error` only when it is `Proven` by the declarations or the live registry and prints the witness it stands on: a gate whose resolver is not composed, an Act offered by nothing that is composed, an element declared `Ambient` that offers an Act, a place whose origin is not on the surface, a census that counts more elements than exist. A finding that rests on inference (a consolidation suggestion, a crowded surface, an under-employed element, a contested hero) is a `Warning`. A build that fails on a guess teaches developers the framework lies, so an inference never becomes an Error. `Conscience.blocks()` is true exactly when an Error exists.
 
