@@ -1,5 +1,6 @@
 package com.hereliesaz.conveyance.compose
 
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -12,11 +13,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.conveyance.Act
 import com.hereliesaz.conveyance.ActState
+import com.hereliesaz.conveyance.Audit
+import com.hereliesaz.conveyance.Conscience
 import com.hereliesaz.conveyance.ElementId
 import com.hereliesaz.conveyance.Gate
 import com.hereliesaz.conveyance.Job
@@ -78,6 +86,104 @@ class OfferTest {
 
         assertTrue(registry.visible(field), "The escort must bring the gate into view.")
         assertEquals(field, registry.articulating, "The gate must be what is emphasised on arrival.")
+    }
+
+    /**
+     * `behavior.escort` and `access.semantic-layer`: arriving at the gate means focus arrives too,
+     * so a keyboard or screen-reader user is carried there and not only someone watching.
+     *
+     * The gate holds a focusable control, which is where focus should land: on the thing that
+     * resolves the gate, not on the box around it.
+     */
+    @Test
+    fun `a blocked act's escort gives focus to the control inside the gate`() = runComposeUiTest {
+        val registry = ElementRegistry()
+        val gate = Gate("recipient.chosen", livesAt = field) { false }
+        val send = Act.send("invoice.send", invoice, avatar, requires = listOf(gate))
+        var scope: ActScope? = null
+
+        setContent {
+            CompositionLocalProvider(LocalElements provides registry, LocalPractice provides Practice()) {
+                Column {
+                    Offer(send) { scope = this; Box(Modifier.size(40.dp)) }
+                    Box(Modifier.size(40.dp).element(field)) {
+                        Box(Modifier.size(20.dp).testTag("recipient.input").focusable())
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        onNodeWithTag("recipient.input").assertIsNotFocused()
+
+        runOnUiThread { requireNotNull(scope).engage() }
+        waitForIdle()
+
+        onNodeWithTag("recipient.input").assertIsFocused()
+    }
+
+    /** A gate with nothing focusable inside it takes focus itself, for the escort. */
+    @Test
+    fun `a blocked act's escort focuses a gate that has no focusable control`() = runComposeUiTest {
+        val registry = ElementRegistry()
+        val gate = Gate("recipient.chosen", livesAt = field) { false }
+        val send = Act.send("invoice.send", invoice, avatar, requires = listOf(gate))
+        var scope: ActScope? = null
+        var gateFocused = false
+
+        setContent {
+            CompositionLocalProvider(LocalElements provides registry, LocalPractice provides Practice()) {
+                Column {
+                    Offer(send) { scope = this; Box(Modifier.size(40.dp)) }
+                    Box(Modifier.size(40.dp).onFocusChanged { gateFocused = it.isFocused }.element(field))
+                }
+            }
+        }
+        waitForIdle()
+        assertFalse(gateFocused, "Precondition: nothing has focus before the escort.")
+
+        runOnUiThread { requireNotNull(scope).engage() }
+        waitForIdle()
+
+        assertTrue(gateFocused, "The escort should leave focus on the gate.")
+    }
+
+    /**
+     * An escort to an address nothing composes used to do nothing at all. It is now recorded, and
+     * Conscience reports the gate as a dead end, until an element is composed there.
+     */
+    @Test
+    fun `an escort to a gate that is not composed is reported, not dropped`() = runComposeUiTest {
+        val registry = ElementRegistry()
+        val gate = Gate("recipient.chosen", livesAt = field) { false }
+        val send = Act.send("invoice.send", invoice, avatar, requires = listOf(gate))
+        var scope: ActScope? = null
+        var fieldPresent by mutableStateOf(false)
+
+        setContent {
+            CompositionLocalProvider(LocalElements provides registry, LocalPractice provides Practice()) {
+                Column {
+                    Offer(send) { scope = this; Box(Modifier.size(40.dp)) }
+                    if (fieldPresent) Box(Modifier.size(40.dp).element(field))
+                }
+            }
+        }
+        waitForIdle()
+
+        runOnUiThread { requireNotNull(scope).engage() }
+        waitForIdle()
+
+        assertTrue(field in registry.missedEscorts, "The escort found nothing at its gate; that is a fact to keep.")
+        assertTrue(
+            Conscience.audit(registry.auditFrame("invoice")).any {
+                it.audit == Audit.DeadEnd && it.where == "invoice/${field.value}"
+            },
+            "Conscience should report the gate the escort could not reach.",
+        )
+
+        fieldPresent = true
+        waitForIdle()
+
+        assertFalse(field in registry.missedEscorts, "Once the gate is composed it is no longer missing.")
     }
 
     @Test

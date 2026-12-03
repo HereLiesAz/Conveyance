@@ -19,6 +19,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -77,6 +82,8 @@ class ElementRegistry {
 
         @OptIn(ExperimentalFoundationApi::class)
         var requester: BringIntoViewRequester? = null
+
+        var focus: EscortFocus? = null
 
         /** What a person can see of this element: a covered element is where it was, and unseen. */
         val seen: Placement?
@@ -147,6 +154,17 @@ class ElementRegistry {
     internal var articulationTick: Int by mutableIntStateOf(0)
         private set
 
+    /**
+     * Addresses an escort was sent to while nothing was composed there.
+     *
+     * An escort to an address with no element cannot bring anything into view or give anything
+     * focus, so it is recorded here rather than dropped, and [auditFrame] lists these with the
+     * gate addresses, where Conscience's dead-end rule reports each one that is still not on
+     * screen. An address leaves this set when an element is laid out there.
+     */
+    var missedEscorts: Set<ElementId> by mutableStateOf(emptySet())
+        private set
+
     /** The extent of the surface bounds are measured in, once any element has been laid out. */
     var viewport: Viewport? by mutableStateOf(null)
         private set
@@ -174,6 +192,7 @@ class ElementRegistry {
         surfaceHeight: Float,
     ) {
         claim(id, owner).placement = placement
+        if (id in missedEscorts) missedEscorts = missedEscorts - id
         if (surfaceWidth > 0f && surfaceHeight > 0f) {
             val extent = Viewport(surfaceWidth, surfaceHeight)
             if (viewport != extent) viewport = extent
@@ -324,7 +343,8 @@ class ElementRegistry {
      * Everything the framework knows about this live surface.
      *
      * An Act offered from two elements is reported on both: each is an element a person can reach
-     * it by.
+     * it by. The frame's gate addresses include [missedEscorts], so an escort that found nothing at
+     * its gate is reported by Conscience as a dead end even after the Act that sent it is gone.
      */
     fun auditFrame(surface: String): AuditFrame {
         val byElement = mutableMapOf<ElementId, OfferClaim>()
@@ -357,7 +377,7 @@ class ElementRegistry {
             surface = surface,
             census = census(),
             elements = elements,
-            gateAddresses = gateAddresses,
+            gateAddresses = gateAddresses + missedEscorts,
             viewport = viewport,
         )
     }
@@ -373,15 +393,37 @@ class ElementRegistry {
     }
 
     @OptIn(ExperimentalFoundationApi::class)
-    internal fun attach(id: ElementId, owner: Any, requester: BringIntoViewRequester) {
-        claim(id, owner).requester = requester
+    internal fun attach(id: ElementId, owner: Any, requester: BringIntoViewRequester, focus: EscortFocus) {
+        val tenant = claim(id, owner)
+        tenant.requester = requester
+        tenant.focus = focus
     }
 
+    /**
+     * Carry the person to [id]: bring it into view, emphasise it, and give it focus.
+     *
+     * Focus is what makes the escort reach a person who is not looking (`behavior.escort`,
+     * `access.semantic-layer`): a keyboard user lands on the gate, and a screen reader's focus can
+     * follow. It goes to the element's first focusable descendant (a field, a button), or to the
+     * element itself when it has none; see [EscortFocus].
+     *
+     * When nothing is composed at [id] there is nothing to bring into view or focus. That is not
+     * dropped in silence and not thrown: the address is added to [missedEscorts], which
+     * [auditFrame] carries to Conscience as a dead end. The element is still marked as
+     * [articulating], so it is emphasised if it composes later.
+     */
     @OptIn(ExperimentalFoundationApi::class)
     suspend fun escortTo(id: ElementId) {
-        tenant(id)?.requester?.bringIntoView()
+        val composed = tenant(id)?.placement != null
+        if (composed) {
+            tenant(id)?.requester?.bringIntoView()
+        } else {
+            missedEscorts = missedEscorts + id
+        }
         articulating = id
         articulationTick += 1
+        // Read again: bringing the element into view suspends, and the tenant may have changed.
+        tenant(id)?.takeIf { it.placement != null }?.focus?.take()
     }
 
     fun settleArticulation() {
@@ -413,6 +455,14 @@ internal val LocalActLifecycle = staticCompositionLocalOf<ActId?> { null }
  */
 internal val LocalOccluded = compositionLocalOf { false }
 
+/**
+ * Register this element at [id], so acts, gates, escorts and the audit can find it.
+ *
+ * The element is measured where it is laid out, emphasised when an escort arrives at it, and
+ * given focus by that escort: its first focusable descendant, or, when it contains nothing
+ * focusable, the element itself for as long as the escort's focus stays there. It adds no tab
+ * stop of its own (see [EscortFocus]).
+ */
 @Composable
 fun Modifier.element(
     id: ElementId,
@@ -441,9 +491,10 @@ internal fun Modifier.registered(
     val occluded = LocalOccluded.current
     val reduced = LocalReducedMotion.current
     val requester = remember(id) { BringIntoViewRequester() }
+    val focus = remember(id) { EscortFocus() }
     val claim = remember(id) { Any() }
     DisposableEffect(registry, id) {
-        registry.attach(id, claim, requester)
+        registry.attach(id, claim, requester, focus)
         onDispose { registry.forget(id, claim) }
     }
     // Everything that can change without the element changing address is written in place.
@@ -483,6 +534,7 @@ internal fun Modifier.registered(
                 surface.height.toFloat(),
             )
         }
+        .escortFocus(focus)
     return if (announce && arriving) {
         placed.semantics {
             liveRegion = LiveRegionMode.Polite
@@ -494,3 +546,41 @@ internal fun Modifier.registered(
 }
 
 fun subjectElement(subject: SubjectId): ElementId = ElementId("subject:${subject.value}")
+
+/**
+ * Where an escort puts focus on arrival at an element.
+ *
+ * Every registered element carries one focus target that cannot itself take focus: the same shape
+ * as a focus group, so Tab and arrow-key traversal pass through it into whatever the element
+ * contains and the element adds no tab stop of its own. Requesting focus on such a target enters
+ * its first focusable descendant, so an escort to a gate that holds a field or a button focuses
+ * that field or button.
+ *
+ * An element with nothing focusable inside it (a plain [Offer], a bare marker) would leave the
+ * request with nowhere to go. Only for that case, and only for the escort, the element is allowed
+ * to take focus itself ([holdsItself]); the permission is withdrawn as soon as focus leaves it, so
+ * it is never a stop a person tabs onto by accident. The target is the low-level `focusTarget`,
+ * which carries no semantics of its own: what a screen reader hears on arrival is the element's
+ * own semantics and the escort's announcement.
+ */
+internal class EscortFocus {
+    val requester = FocusRequester()
+
+    /** True only while an escort has given focus to the element itself. Read on every request. */
+    var holdsItself: Boolean = false
+
+    /** Focus the first focusable descendant, else the element itself. Whether focus moved. */
+    fun take(): Boolean {
+        if (requester.requestFocus()) return true
+        holdsItself = true
+        val taken = requester.requestFocus()
+        if (!taken) holdsItself = false
+        return taken
+    }
+}
+
+private fun Modifier.escortFocus(focus: EscortFocus): Modifier =
+    onFocusChanged { if (!it.isFocused) focus.holdsItself = false }
+        .focusRequester(focus.requester)
+        .focusProperties { canFocus = focus.holdsItself }
+        .focusTarget()
