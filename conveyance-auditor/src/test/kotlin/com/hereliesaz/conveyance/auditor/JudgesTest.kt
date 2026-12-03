@@ -54,7 +54,11 @@ class JudgesTest {
     @Test
     fun `a custom url outranks every key`() {
         val judge = compatible(
-            detect("CONVEYANCE_JUDGE_URL" to "http://gpu-box:8000/v1", "ANTHROPIC_API_KEY" to "a", "OPENAI_API_KEY" to "o"),
+            detect(
+                "CONVEYANCE_JUDGE_URL" to "http://gpu-box:8000/v1",
+                "ANTHROPIC_API_KEY" to "a",
+                "OPENAI_API_KEY" to "o",
+            ),
         )
 
         assertEquals("custom/llama3.2-vision", judge.name)

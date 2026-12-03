@@ -186,9 +186,9 @@ fun Offer(
         val shown = state
         val atRest = shown is ActState.Ready || shown is ActState.Blocked
         val holdsResult = shown is ActState.Settled || shown is ActState.Refused
-        if ((atRest && shown.kind() != live.kind()) ||
-            (holdsResult && live.kind() != run.world)
-        ) {
+        val restingWorldChanged = atRest && shown.kind() != live.kind()
+        val resultWorldChanged = holdsResult && live.kind() != run.world
+        if (restingWorldChanged || resultWorldChanged) {
             state = live
             announce = false
         }
@@ -318,6 +318,7 @@ private fun ActState.kind(): String = when (this) {
  * snapshot of it, so a destination that moves while the flight is in the air is flown to where it
  * now is.
  */
+@Suppress("ReturnCount") // Each return is a distinct absent fact: no travel, no origin, no target, no token.
 internal fun ElementRegistry.carry(
     stage: Stage,
     act: Act,
@@ -343,6 +344,9 @@ internal fun ElementRegistry.carry(
     stage.launch(signature, from, to, act.weight, token, toElement = target)
 }
 
+/** How far, in pixels, a refused act leans toward its gate. */
+private const val LEAN_REACH = 26f
+
 /**
  * Resist toward the gate, then settle: the refusal's half of an escort.
  *
@@ -353,14 +357,14 @@ internal suspend fun ElementRegistry.lean(
     from: ElementId,
     gate: ElementId,
 ) {
-    val here = bounds(from)?.center ?: return
-    val there = bounds(gate)?.center ?: return
+    val here = bounds(from)?.center
+    val there = bounds(gate)?.center
+    if (here == null || there == null) return
     val delta = there - here
     val distance = kotlin.math.hypot(delta.x, delta.y)
     if (distance < 1f) return
 
-    val reach = 26f
-    val toward = Offset(delta.x / distance * reach, delta.y / distance * reach)
+    val toward = Offset(delta.x / distance * LEAN_REACH, delta.y / distance * LEAN_REACH)
     resist.animateTo(toward, Motion.spec(Weight.Light))
     resist.animateTo(Offset.Zero, Motion.spec(Weight.Medium))
 }

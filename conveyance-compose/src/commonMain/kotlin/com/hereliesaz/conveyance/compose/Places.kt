@@ -176,6 +176,9 @@ class PlacesState internal constructor(root: Place, private val scope: Coroutine
     }
 
     internal companion object {
+        /** Id, origin, subject: the three strings a saved place is flattened to. */
+        private const val PLACE_FIELDS = 3
+
         /**
          * Saves the places above [root], and restores a stack that starts from the same [root].
          *
@@ -191,7 +194,7 @@ class PlacesState internal constructor(root: Place, private val scope: Coroutine
             },
             restore = { saved ->
                 PlacesState(root, scope).also { restored ->
-                    saved.chunked(3).filter { it.size == 3 }.forEach { (id, origin, subject) ->
+                    saved.chunked(PLACE_FIELDS).filter { it.size == PLACE_FIELDS }.forEach { (id, origin, subject) ->
                         restored.stack += if (origin.isEmpty()) {
                             Place.root(id)
                         } else {

@@ -61,8 +61,14 @@ class GateTest {
 
     @Test
     fun `a gate prints where it lives and whether it is satisfied`() {
-        assertEquals("Gate(recipient -> recipient.field, satisfied=true)", Gate("recipient", resolver) { true }.toString())
-        assertEquals("Gate(recipient -> recipient.field, satisfied=false)", Gate("recipient", resolver) { false }.toString())
+        assertEquals(
+            "Gate(recipient -> recipient.field, satisfied=true)",
+            Gate("recipient", resolver) { true }.toString(),
+        )
+        assertEquals(
+            "Gate(recipient -> recipient.field, satisfied=false)",
+            Gate("recipient", resolver) { false }.toString(),
+        )
     }
 
     @Test

@@ -156,7 +156,9 @@ class ConveyanceAuditor(
             } else {
                 emptyList()
             }
-            else -> throw JudgeUnreadable("${judge.name} sent \"$field\" in $pass as something other than a list: $node")
+            else -> throw JudgeUnreadable(
+                "${judge.name} sent \"$field\" in $pass as something other than a list: $node",
+            )
         }
     }
 

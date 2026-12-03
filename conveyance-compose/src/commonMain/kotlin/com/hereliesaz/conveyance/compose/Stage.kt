@@ -64,6 +64,7 @@ class Stage internal constructor() {
     }
 }
 
+@Suppress("LongParameterList") // A plain holder of one journey's facts; grouping them would only add a layer.
 internal class Flight(
     val key: Long,
     val signature: Signature,

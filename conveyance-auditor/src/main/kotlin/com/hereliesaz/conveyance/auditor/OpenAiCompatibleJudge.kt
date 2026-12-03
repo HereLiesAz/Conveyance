@@ -122,7 +122,7 @@ class OpenAiCompatibleJudge(
 
         val response = send(httpRequest)
         val status = response.statusCode()
-        if (status !in 200..299) {
+        if (status !in HTTP_SUCCESS) {
             throw JudgeRejected(status, "$name answered $status (${meaning(status)}): ${excerpt(response.body())}")
         }
         return textOf(response.body())
@@ -160,10 +160,10 @@ class OpenAiCompatibleJudge(
     }
 
     private fun meaning(status: Int): String = when (status) {
-        401, 403 -> "the key was not accepted"
-        404 -> "no such model or endpoint there"
-        429 -> "rate limited"
-        in 500..599 -> "the provider failed"
+        HTTP_UNAUTHORIZED, HTTP_FORBIDDEN -> "the key was not accepted"
+        HTTP_NOT_FOUND -> "no such model or endpoint there"
+        HTTP_TOO_MANY_REQUESTS -> "rate limited"
+        in HTTP_SERVER_FAILURE -> "the provider failed"
         else -> "it refused the request"
     }
 
@@ -173,5 +173,12 @@ class OpenAiCompatibleJudge(
         const val CONNECT_SECONDS = 5L
         const val READ_SECONDS = 300L
         const val ERROR_CHARS = 400
+
+        val HTTP_SUCCESS = 200..299
+        val HTTP_SERVER_FAILURE = 500..599
+        const val HTTP_UNAUTHORIZED = 401
+        const val HTTP_FORBIDDEN = 403
+        const val HTTP_NOT_FOUND = 404
+        const val HTTP_TOO_MANY_REQUESTS = 429
     }
 }

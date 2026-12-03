@@ -266,7 +266,8 @@ class JudgeTest {
 
     @Test
     fun `a reply sent as typed parts is joined`() {
-        val parts = """{"choices":[{"message":{"content":[{"type":"text","text":"one "},{"type":"text","text":"two"}]}}]}"""
+        val parts = """{"choices":[{"message":{"content":""" +
+            """[{"type":"text","text":"one "},{"type":"text","text":"two"}]}}]}"""
         serving(reply = parts).use { server ->
             assertEquals("one two", OpenAiCompatibleJudge("p", server.url(), "m", null).look(null, "hello"))
         }

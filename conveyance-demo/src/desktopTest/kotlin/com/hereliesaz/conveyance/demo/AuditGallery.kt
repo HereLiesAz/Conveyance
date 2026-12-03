@@ -5,7 +5,7 @@ import androidx.compose.ui.unit.Density
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.module.kotlin.registerKotlinModule
 import com.hereliesaz.conveyance.auditor.ConveyanceAuditor
-import com.hereliesaz.conveyance.auditor.JudgeUnreachable
+import com.hereliesaz.conveyance.auditor.JudgeFailure
 import com.hereliesaz.conveyance.auditor.Judges
 import com.hereliesaz.conveyance.compose.ElementRegistry
 import java.io.File
@@ -90,8 +90,11 @@ class AuditGallery {
         val judge = Judges.detect()
         val report = try {
             ConveyanceAuditor(judge).audit(png.readBytes(), frame)
-        } catch (unreachable: JudgeUnreachable) {
-            println("AUDIT NOT RUN: ${unreachable.message}")
+        } catch (failure: JudgeFailure) {
+            // Unreachable, rejected (a bad key, a quota) and unreadable (a reply that is not a
+            // grade) all mean nobody judged the surface, which is a different result from a clean
+            // grade and is reported as such.
+            println("AUDIT NOT RUN: ${failure::class.simpleName}: ${failure.message}")
             println("  Set any provider key, or run a local vision model: ollama pull ${Judges.DEFAULT_LOCAL_MODEL}")
             return
         } catch (offline: java.io.IOException) {

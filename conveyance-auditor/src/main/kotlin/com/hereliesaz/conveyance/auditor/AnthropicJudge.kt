@@ -73,9 +73,11 @@ class AnthropicJudge(
         val response = try {
             sdk.messages().create(params.build())
         } catch (refused: AnthropicServiceException) {
-            throw JudgeRejected(refused.statusCode(), "$name answered ${refused.statusCode()}: ${refused.message}", refused)
+            val status = refused.statusCode()
+            throw JudgeRejected(status, "$name answered $status: ${refused.message}", refused)
         } catch (offline: AnthropicIoException) {
-            throw JudgeUnreachable("$name could not be reached: ${offline.message ?: offline.javaClass.simpleName}", offline)
+            val reason = offline.message ?: offline.javaClass.simpleName
+            throw JudgeUnreachable("$name could not be reached: $reason", offline)
         }
 
         val text = response.content()

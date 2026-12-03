@@ -66,6 +66,7 @@ import com.hereliesaz.conveyance.compose.Collection
 import com.hereliesaz.conveyance.compose.ConveyanceHost
 import com.hereliesaz.conveyance.compose.ElementRegistry
 import com.hereliesaz.conveyance.compose.Ghosts
+import com.hereliesaz.conveyance.compose.LocalElements
 import com.hereliesaz.conveyance.compose.LocalGhosts
 import com.hereliesaz.conveyance.compose.LocalPlaces
 import com.hereliesaz.conveyance.compose.LocalReducedMotion
@@ -338,10 +339,11 @@ private fun ReturnControl(shot: Shot, leave: () -> Unit, recede: State<Float>) {
         Outcome.Done
     }
     Offer(back, modifier = Modifier.recede(recede)) {
-        Tile(this, surface = Color.Transparent, stroke = Look.quiet) {
+        Tile(this, surface = Color.Transparent) {
             val stroke = 3.dp.toPx()
-            drawLine(Look.quiet, Offset(size.width * 0.7f, 0f), Offset(size.width * 0.25f, size.height / 2f), stroke, StrokeCap.Round)
-            drawLine(Look.quiet, Offset(size.width * 0.25f, size.height / 2f), Offset(size.width * 0.7f, size.height), stroke, StrokeCap.Round)
+            val tip = Offset(size.width * 0.25f, size.height / 2f)
+            drawLine(Look.quiet, Offset(size.width * 0.7f, 0f), tip, stroke, StrokeCap.Round)
+            drawLine(Look.quiet, tip, Offset(size.width * 0.7f, size.height), stroke, StrokeCap.Round)
         }
     }
 }
@@ -439,6 +441,7 @@ private fun PeopleRow(state: GalleryState, recede: State<Float>) {
 
 @Composable
 private fun PersonFace(person: Person, state: GalleryState) {
+    val elements = LocalElements.current
     // Choosing is an act, so the model knows about it and the census can account for the face.
     val choose = Act.alter(
         id = "recipient.choose.${person.id}",
@@ -456,6 +459,9 @@ private fun PersonFace(person: Person, state: GalleryState) {
         emphasis = ActEmphasis.Secondary,
     ) {
         state.chosen = person.id
+        // The escort that brought the person here is over once they have chosen; left set, the row
+        // would keep announcing that it had just been arrived at.
+        if (elements.articulating == peopleElement) elements.settleArticulation()
         Outcome.Done
     }
     Offer(choose, element = person.element) {
@@ -521,7 +527,7 @@ private fun DiscardControl(shot: Shot, state: GalleryState, leave: () -> Unit, r
         Outcome.Done
     }
     Offer(discard, modifier = Modifier.recede(recede)) {
-        Tile(this, surface = Look.rank(Rank.Secondary), stroke = Look.ink) {
+        Tile(this, surface = Look.rank(Rank.Secondary)) {
             val stroke = 3.dp.toPx()
             drawLine(Look.ink, Offset(0f, 0f), Offset(size.width, size.height), stroke, StrokeCap.Round)
             drawLine(Look.ink, Offset(size.width, 0f), Offset(0f, size.height), stroke, StrokeCap.Round)
@@ -531,7 +537,7 @@ private fun DiscardControl(shot: Shot, state: GalleryState, leave: () -> Unit, r
 
 /** A 48dp control face: the smallest touch target the demo allows. */
 @Composable
-private fun Tile(scope: ActScope, surface: Color, stroke: Color, glyph: DrawScope.() -> Unit) {
+private fun Tile(scope: ActScope, surface: Color, glyph: DrawScope.() -> Unit) {
     Box(
         modifier = Modifier
             .size(48.dp)
