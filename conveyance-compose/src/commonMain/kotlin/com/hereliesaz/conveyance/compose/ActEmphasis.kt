@@ -13,3 +13,14 @@ import com.hereliesaz.conveyance.ActEmphasis
     ReplaceWith("emphasis"),
 )
 fun ActScope.resolvedEmphasis(): ActEmphasis = emphasis
+
+/**
+ * The emphasis level this Act declares for itself. Presenting it would skip hero-of-the-hill
+ * demotion (`emphasis.declared-vs-resolved`), so controls read [ActScope.emphasis]. Kept so
+ * existing callers compile; for the declaration as data, read `act.emphasis`.
+ */
+@Deprecated(
+    "Present ActScope.emphasis, the resolved level. The declaration is act.emphasis.",
+    ReplaceWith("emphasis"),
+)
+val ActScope.declaredEmphasis: ActEmphasis get() = act.emphasis
