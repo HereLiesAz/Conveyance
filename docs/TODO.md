@@ -43,7 +43,7 @@ May our elements be worthy people indeed.
 
 - [x] Expose screen-relative resolved emphasis through the Compose runtime.
 - [x] Verify there is no framework styling path that reads raw `act.emphasis` directly instead of going through resolution when screen-relative presentation is required.
-- [x] As shipped expressive composables/themes begin mapping emphasis to presentation, make that mapping consume resolved emphasis by construction rather than by convention. `Offer` resolves the level and hands it to the control as `ActScope.emphasis`, the only emphasis the scope carries; `declaredEmphasis` is gone and `resolvedEmphasis()` is a deprecated alias. `CensusTest` checks that a control presents the demoted level while a second Heroic is in view and the declared one once it leaves. Still reachable: `ActScope.act.emphasis`, because `act` stays public for the composable sets that read the Act; presenting it is a convention violation, not something the type prevents.
+- [x] As shipped expressive composables/themes begin mapping emphasis to presentation, make that mapping consume resolved emphasis by construction rather than by convention. `Offer` resolves the level and hands it to the control as `ActScope.emphasis`, the only emphasis the scope carries; `declaredEmphasis` and `resolvedEmphasis()` remain only as deprecated aliases. `CensusTest` checks that a control presents the demoted level while a second Heroic is in view and the declared one once it leaves. Still reachable: `ActScope.act.emphasis`, because `act` stays public for the composable sets that read the Act; presenting it is a convention violation, not something the type prevents.
 
 ### 5. Deepen dynamic linter object mapping
 
