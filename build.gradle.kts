@@ -24,8 +24,8 @@ dependencies {
 }
 
 // Coordinates every publishable module shares. The version lives in version.properties and
-// nowhere else: a release changes that one line and is tagged with the same value, and
-// publish-multiplatform.yml refuses a tag that disagrees. `-PpublicationVersion=` overrides it
+// nowhere else: a release changes that one line and the release tags that commit with the same
+// value (docs/PUBLISHING.md); CI refuses a tag that disagrees. `-PpublicationVersion=` overrides it
 // for a publish run; JitPack replaces group and version with the git tag it builds.
 val conveyanceVersion: String = java.util.Properties().run {
     rootProject.file("version.properties").inputStream().use { load(it) }
