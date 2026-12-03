@@ -23,9 +23,6 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        // conveyance-demo only: the sibling repos (conveyance-h2g2/-expressive/-liquid/-bacterium/
-        // -space, convey) publish through JitPack, at the tags libs.versions.toml names.
-        maven("https://jitpack.io")
     }
 }
 
