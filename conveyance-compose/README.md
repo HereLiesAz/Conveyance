@@ -107,11 +107,11 @@ ActEmphasis.Supporting
 
 This hierarchy belongs to Acts, not Employment and not UI state.
 
-`act.emphasis` is the Act's own declaration. `resolvedEmphasis()` is the level the current screen can actually present:
+`act.emphasis` is the Act's own declaration. The scope an `Offer` hands its control carries `emphasis`, the level the current screen can actually present, already resolved; it carries no declared level, so a control styled from its scope follows a demotion and the restoration after it:
 
 ~~~kotlin
 Offer(publish) {
-    val treatment = MyTheme.actTreatment(resolvedEmphasis())
+    val treatment = MyTheme.actTreatment(emphasis)
     PublishControl(treatment)
 }
 ~~~

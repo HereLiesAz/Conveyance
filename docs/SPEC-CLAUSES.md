@@ -517,7 +517,7 @@ Conscience reports the conflict as `HeroOfTheHill`. The named opt-out is to decl
 
 **Status:** canon-normative · **Scope:** model · **Old:** none · **Current:** Framework §§2, 11
 
-`act.emphasis` is what the developer said; `resolvedEmphasis()` is what the current visible outline can present. Anything that styles presentation from emphasis consumes the resolved level.
+`act.emphasis` is what the developer said; the resolved level is what the current visible outline can present. Anything that styles presentation from emphasis consumes the resolved level. In `conveyance-compose` that is by construction: `Offer` resolves the level and the control's `ActScope` carries only that, as `emphasis`.
 
 <a id="emphasis.no-quota"></a>
 ### emphasis.no-quota: no budget on any level but the top

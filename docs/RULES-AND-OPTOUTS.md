@@ -225,8 +225,8 @@ val publish = Act.send(
 In Compose:
 
 ~~~kotlin
-act.emphasis             // declared functional level
-scope.resolvedEmphasis() // level after current-screen hierarchy is resolved
+act.emphasis   // declared functional level
+scope.emphasis // level after current-screen hierarchy is resolved: what the control presents
 ~~~
 
 A theme may map those levels onto whatever combination of typography, shape, motion, space, colour, haptics, sound, or surrounding response belongs to that product. Conveyance defines the hierarchy, not the costume.

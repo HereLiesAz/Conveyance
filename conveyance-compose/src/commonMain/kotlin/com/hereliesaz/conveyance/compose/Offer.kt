@@ -22,6 +22,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.semantics
 import com.hereliesaz.conveyance.Act
+import com.hereliesaz.conveyance.ActEmphasis
 import com.hereliesaz.conveyance.ActState
 import com.hereliesaz.conveyance.Consequence
 import com.hereliesaz.conveyance.ElementId
@@ -45,13 +46,32 @@ val Act.elementId: ElementId get() = ElementId("act:${id.value}")
  * only the happy one. That is the shape `one-element.identity` asks for, enforced by the API rather
  * than by review: the separate spinner, the separate snackbar and the separate error banner have
  * nowhere to attach.
+ *
+ * Emphasis arrives the same way: [emphasis] is the level this screen can present, already resolved
+ * against every other visible Act (`emphasis.declared-vs-resolved`). The scope offers no declared
+ * level, so a control styled from its scope presents the demotion when a second Heroic arrives and
+ * the restoration when it leaves, without the control having to remember to ask.
  */
 @Immutable
 class ActScope internal constructor(
+    /**
+     * The Act being offered.
+     *
+     * Its [Act.emphasis] is the developer's declaration, kept as said. Do not present it: present
+     * [emphasis], which is what the screen's outline allows.
+     */
     val act: Act,
     val state: ActState,
     /** Practice-adjusted. Familiarity buys speed, never a reduction in stakes. */
     val weight: Weight,
+    /**
+     * The emphasis level to present: the Act's declaration resolved against the other visible Acts
+     * (`emphasis.hero-of-the-hill`). With a second visible Heroic on screen every level is one rung
+     * lower; when the contender leaves, it is the declaration again. This is the only emphasis the
+     * scope carries, and the one anything drawn from emphasis (size, type, shape, motion, space)
+     * reads.
+     */
+    val emphasis: ActEmphasis,
     /** True from first composition until the act has been performed once: this control owes its half-rep. */
     val owesTell: Boolean,
     private val onEngage: () -> Unit,
@@ -92,7 +112,13 @@ class ActScope internal constructor(
             state: ActState,
             weight: Weight = act.weight,
             owesTell: Boolean = false,
-        ) = ActScope(act, state, weight, owesTell, onEngage = {})
+            /**
+             * The level to present. Defaults to the declaration, which is what an Act resolves to
+             * when it is the only one in view, as it is in a preview. Pass the resolved level to
+             * show the Act as it presents beside a contender.
+             */
+            emphasis: ActEmphasis = act.emphasis,
+        ) = ActScope(act, state, weight, emphasis, owesTell, onEngage = {})
     }
 }
 
@@ -195,10 +221,15 @@ fun Offer(
         }
     }
 
+    // Resolved, never declared: the registry's outline is snapshot state, so a contender arriving
+    // or leaving recomposes this Offer and its control with the new level.
+    val emphasis = registry.resolvedEmphasis(act)
+
     val scope = ActScope(
         act = act,
         state = state,
         weight = practice.weightFor(act),
+        emphasis = emphasis,
         owesTell = practice.owesTell(act.id),
         onEngage = {
             // One run at a time. Without this a second tap performs the act twice and orphans the
@@ -271,7 +302,7 @@ fun Offer(
             }
             .registered(
                 id = element,
-                token = { ActScope.pinned(act, ActState.Ready).content() },
+                token = { ActScope.pinned(act, ActState.Ready, emphasis = emphasis).content() },
                 employment = null,
                 derivedJobs = emptySet(),
                 // This element says its own arrival, through the semantics just below.

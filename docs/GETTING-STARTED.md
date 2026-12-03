@@ -236,16 +236,16 @@ An Act keeps the level it declares:
 act.emphasis
 ~~~
 
-Compose resolves that declaration against the other visible Acts:
+Compose resolves that declaration against the other visible Acts and hands the control only the result, as `emphasis` on its `ActScope`:
 
 ~~~kotlin
 Offer(publish) {
-    val treatment = MyTheme.actTreatment(resolvedEmphasis())
+    val treatment = MyTheme.actTreatment(emphasis)
     PublishControl(treatment)
 }
 ~~~
 
-(`MyTheme` and `PublishControl` stand for your own code; `resolvedEmphasis()` is `com.hereliesaz.conveyance.compose.resolvedEmphasis`.)
+(`MyTheme` and `PublishControl` stand for your own code; `emphasis` is `ActScope.emphasis`. The older `resolvedEmphasis()` still compiles and returns the same value, and is deprecated.)
 
 A screen may present at most one Heroic Act. If two or more visible Acts claim Heroic, there is no unique title. The entire visible Act outline resolves one level lower:
 
