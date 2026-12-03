@@ -5,12 +5,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.conveyance.Act
 import com.hereliesaz.conveyance.ActEmphasis
+import com.hereliesaz.conveyance.ActState
 import com.hereliesaz.conveyance.Census
 import com.hereliesaz.conveyance.ElementId
 import com.hereliesaz.conveyance.Gate
@@ -174,6 +178,71 @@ class CensusTest {
 
         assertEquals(ActEmphasis.Heroic, firstHero.emphasis)
         assertEquals(ActEmphasis.Primary, primary.emphasis)
+    }
+
+    @Test
+    fun `a control presents the resolved level, demoted by a contender and restored when it leaves`() =
+        runComposeUiTest {
+            val registry = ElementRegistry()
+            val hero = Act.send("hero", subject, tray, emphasis = ActEmphasis.Heroic)
+            val contender = Act.send("contender", subject, tray, emphasis = ActEmphasis.Heroic)
+            val primary = Act.send("primary", subject, tray, emphasis = ActEmphasis.Primary)
+            var contended by mutableStateOf(false)
+            var heroPresents: ActEmphasis? = null
+            var primaryPresents: ActEmphasis? = null
+            var contenderPresents: ActEmphasis? = null
+
+            setContent {
+                host(registry) {
+                    Column {
+                        // Each control reads the only emphasis its scope carries, as a themed
+                        // control would when choosing its size or type.
+                        Offer(hero, element = ElementId("hero")) {
+                            heroPresents = emphasis
+                            Box(Modifier.size(40.dp))
+                        }
+                        Offer(primary, element = ElementId("primary")) {
+                            primaryPresents = emphasis
+                            Box(Modifier.size(40.dp))
+                        }
+                        if (contended) {
+                            Offer(contender, element = ElementId("contender")) {
+                                contenderPresents = emphasis
+                                Box(Modifier.size(40.dp))
+                            }
+                        }
+                    }
+                }
+            }
+            waitForIdle()
+
+            assertEquals(ActEmphasis.Heroic, heroPresents, "A lone hero presents as declared.")
+            assertEquals(ActEmphasis.Primary, primaryPresents)
+
+            contended = true
+            waitForIdle()
+
+            assertEquals(ActEmphasis.Primary, heroPresents, "A second visible Heroic demotes the hero.")
+            assertEquals(ActEmphasis.Primary, contenderPresents)
+            assertEquals(ActEmphasis.Secondary, primaryPresents, "The whole outline drops one rung.")
+            assertEquals(ActEmphasis.Heroic, hero.emphasis, "The declaration is never rewritten.")
+
+            contended = false
+            waitForIdle()
+
+            assertEquals(ActEmphasis.Heroic, heroPresents, "The hero is restored when the contender leaves.")
+            assertEquals(ActEmphasis.Primary, primaryPresents)
+        }
+
+    @Test
+    fun `a pinned scope presents the declaration unless told the resolved level`() {
+        val hero = Act.send("hero", subject, tray, emphasis = ActEmphasis.Heroic)
+
+        assertEquals(ActEmphasis.Heroic, ActScope.pinned(hero, ActState.Ready).emphasis)
+        assertEquals(
+            ActEmphasis.Primary,
+            ActScope.pinned(hero, ActState.Ready, emphasis = ActEmphasis.Primary).emphasis,
+        )
     }
 
     @Test

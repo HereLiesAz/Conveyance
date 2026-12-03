@@ -174,7 +174,7 @@ Offer(save) {
 }
 ~~~
 
-The Act keeps its own declaration in `act.emphasis`. Compose can ask `resolvedEmphasis()` for the level the current visible Act hierarchy can actually present.
+The Act keeps its own declaration in `act.emphasis`. The `ActScope` an `Offer` hands its control carries `emphasis`, the level the current visible Act hierarchy can actually present, already resolved, and no declared level.
 
 There is no need for Conveyance to invent a second styling-token framework on top of Compose.
 
@@ -429,7 +429,7 @@ A screen can present **at most one** Heroic Act.
 
 With zero or one visible Heroic declaration, every Act keeps its declared level.
 
-"Visible" means what the Compose registry currently sees on screen: an Element whose bounds are clipped away by scrolling does not count. A second Heroic scrolling into view therefore demotes the first, and scrolling it away restores it. That is the intended meaning of "this screen", and it is also why presentation reads `resolvedEmphasis()` and never the declaration.
+"Visible" means what the Compose registry currently sees on screen: an Element whose bounds are clipped away by scrolling does not count. A second Heroic scrolling into view therefore demotes the first, and scrolling it away restores it. That is the intended meaning of "this screen", and it is also why presentation reads the resolved level (`ActScope.emphasis`) and never the declaration.
 
 If two or more visible Acts claim Heroic, there is no unique title. The visible Act outline resolves one rung lower:
 
@@ -441,7 +441,7 @@ Tertiary   → Supporting
 Supporting → Supporting
 ~~~
 
-`Supporting` is the floor, so under contention `Tertiary` and `Supporting` both present as `Supporting`; the ladder loses a distinction at the bottom rather than inventing a sixth level. The declarations themselves are not changed. `act.emphasis` remains what the developer said; Compose derives the presented level with `resolvedEmphasis()`.
+`Supporting` is the floor, so under contention `Tertiary` and `Supporting` both present as `Supporting`; the ladder loses a distinction at the bottom rather than inventing a sixth level. The declarations themselves are not changed. `act.emphasis` remains what the developer said; Compose derives the presented level and hands it to the control as `ActScope.emphasis`.
 
 Every Act factory declares `Supporting` unless told otherwise, so emphasis is opt-in: an Act that says nothing claims nothing.
 

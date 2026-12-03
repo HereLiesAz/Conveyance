@@ -75,7 +75,6 @@ import com.hereliesaz.conveyance.compose.Offer
 import com.hereliesaz.conveyance.compose.Places
 import com.hereliesaz.conveyance.compose.Residue
 import com.hereliesaz.conveyance.compose.element
-import com.hereliesaz.conveyance.compose.resolvedEmphasis
 import com.hereliesaz.conveyance.compose.subjectElement
 import com.hereliesaz.conveyance.compose.tell
 import com.hereliesaz.conveyance.compose.yielding
@@ -398,7 +397,7 @@ private fun Hero(shot: Shot, state: GalleryState, leave: () -> Unit, working: Mu
 
 @Composable
 private fun Portrait(shot: Shot, scope: ActScope, working: MutableState<Boolean>) {
-    val emphasis = scope.resolvedEmphasis()
+    val emphasis = scope.emphasis
     val busy = scope.state is ActState.Yielding
     SideEffect { working.value = busy }
     val shape = RoundedCornerShape(18.dp)
