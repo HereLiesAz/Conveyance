@@ -55,7 +55,7 @@ class FormTest {
     }
 
     @Test
-    fun `the completion gate reads the filled set fresh each time, not just at construction`() {
+    fun `the completion gate reads the filled set fresh each time not just at construction`() {
         var filled = emptySet<ElementId>()
         val gate = signup.completionGate { filled }
         assertFalse(gate.satisfied)

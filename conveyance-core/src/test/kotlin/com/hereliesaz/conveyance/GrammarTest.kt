@@ -42,7 +42,7 @@ class GrammarTest {
     }
 
     @Test
-    fun `enter and return are mirror images, not the same motion`() {
+    fun `enter and return are mirror images not the same motion`() {
         val enter = Grammar[Verb.Enter]
         val ret = Grammar[Verb.Return]
         assertEquals(enter.from, ret.to)
@@ -55,7 +55,7 @@ class GrammarTest {
      * the grammar was being carried by ornament.
      */
     @Test
-    fun `the reduced register keeps morph, residue and deformation`() {
+    fun `the reduced register keeps morph residue and deformation`() {
         Grammar.signatures.forEach { full ->
             val reduced = full.reduced()
             assertFalse(reduced.translates, "${full.verb} still traverses in the reduced register.")

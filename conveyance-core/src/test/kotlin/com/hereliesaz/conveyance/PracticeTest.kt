@@ -12,7 +12,7 @@ class PracticeTest {
     private val track = SubjectId("track.9")
 
     @Test
-    fun `a tell is owed once, before the first use, and never again`() {
+    fun `a tell is owed once before the first use and never again`() {
         val practice = Practice()
         val act = Act.create("track.add", track, into = list)
 
@@ -63,7 +63,7 @@ class PracticeTest {
     }
 
     @Test
-    fun `practice is tracked per act, not globally`() {
+    fun `practice is tracked per act not globally`() {
         val practice = Practice()
         val add = Act.create("track.add", track, into = list)
         val play = Act.enter("track.play", Place.from("player", origin = list))

@@ -46,7 +46,7 @@ class WeightTest {
     }
 
     @Test
-    fun `a destruction is heavy at every scope, reversible or not`() {
+    fun `a destruction is heavy at every scope reversible or not`() {
         val destroy = Consequence.Destroy(s, e)
         Scope.entries.forEach { scope ->
             listOf(true, false).forEach { reversible ->
@@ -63,7 +63,7 @@ class WeightTest {
     }
 
     @Test
-    fun `weight on an act is derived, and tracks its own reversibility`() {
+    fun `weight on an act is derived and tracks its own reversibility`() {
         val restore = Act.create("restore", s, into = e)
         val wipe = Act.destroy("wipe", s, target = e, inverse = restore, scope = Scope.Everything)
         assertEquals(Weight.Heavy, wipe.weight)
