@@ -20,6 +20,7 @@ concurrency:
 
 permissions:
   contents: read
+  id-token: write # ci-report: the run's OIDC token authenticates the progress report
 
 jobs:
   test:
@@ -63,6 +64,8 @@ jobs:
           name: test-reports
           path: '**/build/reports/tests/'
 
+      - if: always()
+        uses: HereLiesAz/workflows/.github/actions/ci-report@main
   quality:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -81,12 +84,15 @@ jobs:
             **/build/reports/detekt/
             build/dokka/
 
+      - if: always()
+        uses: HereLiesAz/workflows/.github/actions/ci-report@main
   demo:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     continue-on-error: true
     permissions:
       contents: write # attaches the APK to a tag's release; only the last step uses it
+      id-token: write
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-build
@@ -135,6 +141,8 @@ jobs:
             || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
           gh release upload "$GITHUB_REF_NAME" "${{ steps.apk.outputs.file }}" --clobber
 
+      - if: always()
+        uses: HereLiesAz/workflows/.github/actions/ci-report@main
   dependency-graph:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -142,6 +150,7 @@ jobs:
     continue-on-error: true
     permissions:
       contents: write # dependency submission
+      id-token: write
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-build
@@ -154,12 +163,15 @@ jobs:
           :conveyance-compose:assemble
           :conveyance-auditor:assemble
 
+      - if: always()
+        uses: HereLiesAz/workflows/.github/actions/ci-report@main
   report-failure:
     needs: test
     if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       issues: write
+      id-token: write
     steps:
       - uses: actions/github-script@v9
         with:
@@ -181,3 +193,6 @@ jobs:
                 body: `${line}\n\nFurther failures are added here until it is closed.`,
               });
             }
+
+      - if: always()
+        uses: HereLiesAz/workflows/.github/actions/ci-report@main
