@@ -28,20 +28,35 @@ internal const val REACTIVITY_POLL_MS = 300L
  * Reading a value directly in a composable's body subscribes to snapshot state -- and only
  * snapshot state. A predicate backed by a plain `var` or a `StateFlow.value` changes with nothing
  * to tell Compose to look again, and this framework accepts exactly that kind of unconstrained
- * `() -> Boolean` from a caller in more than one place. This merges an immediate
+ * `() -> Boolean` from a caller in more than one place. With [poll] on, this merges an immediate
  * snapshot-triggered re-read with a slow poll, so both sources of truth reactivate: fast when
  * Compose can see the change, and within one poll interval when it cannot.
+ *
+ * [poll] is for the caller to turn off when it knows there is nothing outside the snapshot system
+ * to watch -- an act with no gates, for one, has nothing that can change. Then the only wake-ups
+ * are the ones snapshot state itself causes.
+ *
+ * [same] says when two reads are the same answer. The default is equality; a caller whose reads
+ * are rebuilt as new, equal-in-meaning objects supplies its own, so a rebuild is not a change.
  */
 @Composable
-internal fun <T> rememberLive(key: Any?, read: () -> T): State<T> {
+internal fun <T> rememberLive(
+    key: Any?,
+    poll: Boolean = true,
+    same: (T, T) -> Boolean = { a, b -> a == b },
+    read: () -> T,
+): State<T> {
     val value = remember(key) { mutableStateOf(read()) }
     val current = rememberUpdatedState(read)
-    LaunchedEffect(key) {
+    LaunchedEffect(key, poll) {
         val evaluate = { current.value() }
-        merge(
-            snapshotFlow { evaluate() },
-            flow { while (true) { emit(evaluate()); delay(REACTIVITY_POLL_MS) } },
-        ).distinctUntilChanged().collect { value.value = it }
+        val observed = snapshotFlow { evaluate() }
+        val source = if (poll) {
+            merge(observed, flow { while (true) { emit(evaluate()); delay(REACTIVITY_POLL_MS) } })
+        } else {
+            observed
+        }
+        source.distinctUntilChanged(same).collect { value.value = it }
     }
     return value
 }

@@ -1,26 +1,34 @@
 package com.hereliesaz.conveyance.compose
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import com.hereliesaz.conveyance.Act
 import com.hereliesaz.conveyance.ActEmphasis
 import com.hereliesaz.conveyance.ActId
@@ -32,9 +40,14 @@ import com.hereliesaz.conveyance.ElementId
 import com.hereliesaz.conveyance.Employment
 import com.hereliesaz.conveyance.Job
 import com.hereliesaz.conveyance.SubjectId
+import com.hereliesaz.conveyance.Viewport
 import com.hereliesaz.conveyance.Weight
 
-/** Where a named element is, and whether the person can currently see it. */
+/**
+ * Where a named element is, and whether the person can currently see it.
+ *
+ * Visible means on screen and not underneath the place that has the person's attention.
+ */
 @Immutable
 data class Placement(
     val bounds: Rect,
@@ -57,10 +70,17 @@ class ElementRegistry {
         var placement: Placement? by mutableStateOf(null)
         var employment: Employment? by mutableStateOf(null)
         var lifecycleAct: ActId? by mutableStateOf(null)
+        var derivedJobs: Set<Job> by mutableStateOf(emptySet())
+        var occluded: Boolean by mutableStateOf(false)
+        var tokened: Boolean by mutableStateOf(false)
         var token: (@Composable () -> Unit)? = null
 
         @OptIn(ExperimentalFoundationApi::class)
         var requester: BringIntoViewRequester? = null
+
+        /** What a person can see of this element: a covered element is where it was, and unseen. */
+        val seen: Placement?
+            get() = placement?.let { if (occluded && it.visible) it.copy(visible = false) else it }
     }
 
     private fun tenant(id: ElementId): Tenant? = tenancy[id]?.lastOrNull()
@@ -76,27 +96,60 @@ class ElementRegistry {
     private fun composed(): Set<ElementId> =
         tenancy.keys.filterTo(mutableSetOf()) { tenant(it)?.placement != null }
 
-    private val gateFlags = mutableStateMapOf<ElementId, Boolean>()
+    /**
+     * One offering of an Act at an element.
+     *
+     * The Act is whatever instance the caller composed with most recently: callers rebuild their Acts
+     * as their state changes, and a registry that kept the first instance would report a gate that
+     * has since opened, or a destination the Act has since left. What readers react to (emphasis,
+     * target, the gates' addresses) is held as state so an unchanged value does not invalidate them.
+     */
+    private class OfferClaim(val owner: Any, val at: ElementId, first: Act) {
+        val id: ActId = first.id
+        var act: Act = first
+            private set
+        var emphasis: ActEmphasis by mutableStateOf(first.emphasis)
+            private set
+        var target: ElementId by mutableStateOf(first.consequence.target)
+            private set
+        var gates: Set<ElementId> by mutableStateOf(first.requires.mapTo(mutableSetOf()) { it.livesAt })
+            private set
 
-    val gateAddresses: Set<ElementId> get() = gateFlags.keys
-
-    private class OfferClaim(val owner: Any, val act: Act, val at: ElementId)
+        fun refresh(next: Act) {
+            act = next
+            emphasis = next.emphasis
+            target = next.consequence.target
+            gates = next.requires.mapTo(mutableSetOf()) { it.livesAt }
+        }
+    }
 
     private val offered = mutableStateMapOf<ActId, List<OfferClaim>>()
 
-    private val currentOffers: Map<ActId, Pair<Act, ElementId>>
-        get() = offered.mapNotNull { (id, claims) -> claims.lastOrNull()?.let { id to (it.act to it.at) } }.toMap()
+    private val currentClaims: List<OfferClaim>
+        get() = offered.values.mapNotNull { it.lastOrNull() }
+
+    /** Every address currently a gate's own, derived from the Acts now offered. */
+    val gateAddresses: Set<ElementId>
+        get() = currentClaims.flatMapTo(mutableSetOf()) { it.gates }
 
     var articulating: ElementId? by mutableStateOf(null)
         private set
 
-    operator fun get(id: ElementId): Placement? = tenant(id)?.placement
+    /** Counts escorts, so a second arrival at the element already articulating is a new event. */
+    internal var articulationTick: Int by mutableIntStateOf(0)
+        private set
+
+    /** The extent of the surface bounds are measured in, once any element has been laid out. */
+    var viewport: Viewport? by mutableStateOf(null)
+        private set
+
+    operator fun get(id: ElementId): Placement? = tenant(id)?.seen
 
     fun bounds(id: ElementId): Rect? = tenant(id)?.placement?.bounds
 
     fun resolves(id: ElementId): Boolean = tenant(id)?.placement != null
 
-    fun visible(id: ElementId): Boolean = tenant(id)?.placement?.visible == true
+    fun visible(id: ElementId): Boolean = tenant(id)?.seen?.visible == true
 
     internal fun anchor(id: ElementId): Rect? {
         val held = tenancy[id].orEmpty()
@@ -104,27 +157,54 @@ class ElementRegistry {
         return below?.placement?.bounds
     }
 
-    internal fun place(id: ElementId, owner: Any, placement: Placement) {
+    internal fun place(
+        id: ElementId,
+        owner: Any,
+        placement: Placement,
+        surfaceWidth: Float,
+        surfaceHeight: Float,
+    ) {
         claim(id, owner).placement = placement
+        if (surfaceWidth > 0f && surfaceHeight > 0f) {
+            val extent = Viewport(surfaceWidth, surfaceHeight)
+            if (viewport != extent) viewport = extent
+        }
     }
 
     internal fun token(id: ElementId): (@Composable () -> Unit)? = tenant(id)?.token
 
-    internal fun employ(id: ElementId, owner: Any, employment: Employment) {
-        claim(id, owner).employment = employment
-    }
-
-    internal fun attachLifecycle(id: ElementId, owner: Any, act: ActId) {
-        claim(id, owner).lifecycleAct = act
+    /**
+     * Bring an element's claim up to date in place.
+     *
+     * Updated rather than forgotten and re-registered: a tenant that is removed loses its placement,
+     * and a placement is only rewritten by a layout pass that a plain recomposition never triggers.
+     */
+    internal fun update(
+        id: ElementId,
+        owner: Any,
+        token: (@Composable () -> Unit)?,
+        employment: Employment?,
+        lifecycleAct: ActId?,
+        derivedJobs: Set<Job>,
+        occluded: Boolean,
+    ) {
+        val tenant = claim(id, owner)
+        tenant.token = token
+        tenant.tokened = token != null
+        tenant.employment = employment
+        tenant.lifecycleAct = lifecycleAct
+        tenant.derivedJobs = derivedJobs
+        tenant.occluded = occluded
     }
 
     internal fun offer(act: Act, at: ElementId, owner: Any) {
-        val held = offered[act.id].orEmpty().filterNot { it.owner === owner }
-        offered[act.id] = held + OfferClaim(owner, act, at)
-    }
-
-    internal fun markGate(id: ElementId) {
-        gateFlags[id] = true
+        val held = offered[act.id].orEmpty()
+        val mine = held.firstOrNull { it.owner === owner }
+        if (mine != null && mine.at == at) {
+            mine.refresh(act)
+            return
+        }
+        offered[act.id] = held.filterNot { it.owner === owner } + OfferClaim(owner, at, act)
     }
 
     /**
@@ -133,34 +213,41 @@ class ElementRegistry {
      * This follows the document-outline model: Heroic is the page title; Primary, Secondary and
      * Tertiary are progressively lower headings. Two visible title claims invalidate the unique
      * title slot, so every level drops once. Supporting is the floor.
+     *
+     * Claims are counted by Act, as Conscience counts them, and only from elements the person can
+     * see: a Heroic Act on a screen another place now covers claims nothing.
      */
     fun resolvedEmphasis(act: Act): ActEmphasis {
-        val heroic = currentOffers.values
+        val heroic = currentClaims
             .asSequence()
-            .filter { (candidate, at) -> candidate.emphasis == ActEmphasis.Heroic && visible(at) }
-            .map { (candidate, _) -> candidate.id }
+            .filter { it.emphasis == ActEmphasis.Heroic && visible(it.at) }
+            .map { it.id }
             .toMutableSet()
 
-        // During an Offer's first composition its DisposableEffect may not have registered yet.
-        // Include the Act being resolved so the rule is correct on that very first frame too.
-        if (act.emphasis == ActEmphasis.Heroic) heroic += act.id
+        // An Offer registers after its first composition, so two Heroic Acts composed in the same
+        // pass each see only themselves until the next frame; the demotion lands then. A lone hero
+        // is right from the start because it counts itself while it is not yet registered.
+        if (act.emphasis == ActEmphasis.Heroic && offered[act.id].isNullOrEmpty()) heroic += act.id
 
         return act.emphasis.resolve(heroic.size)
     }
 
     /** What this Element is actually doing, deriving every job the live semantic graph can prove. */
     fun jobsOf(id: ElementId): Set<Job> = buildSet {
-        if (currentOffers.values.any { it.second == id }) add(Job.Invite)
-        if (currentOffers.values.any { (act, _) -> act.consequence.target == id }) add(Job.Receive)
-        if (gateFlags.containsKey(id)) {
+        val claims = currentClaims
+        if (claims.any { it.at == id }) add(Job.Invite)
+        if (claims.any { it.target == id }) add(Job.Receive)
+        if (claims.any { id in it.gates }) {
             add(Job.Invite)
             add(Job.Locate)
         }
-        if (tenant(id)?.token != null) add(Job.Identify)
-        when (val declared = tenant(id)?.employment) {
+        val tenant = tenant(id)
+        if (tenant?.tokened == true) add(Job.Identify)
+        when (val declared = tenant?.employment) {
             is Employment.Working -> addAll(declared.jobs)
             else -> Unit
         }
+        tenant?.let { addAll(it.derivedJobs) }
     }
 
     internal fun withdraw(id: ActId, owner: Any) {
@@ -168,13 +255,20 @@ class ElementRegistry {
         if (remaining.isEmpty()) offered.remove(id) else offered[id] = remaining
     }
 
-    fun offering(id: ElementId): Act? = currentOffers.values.firstOrNull { it.second == id }?.first
+    fun offering(id: ElementId): Act? = currentClaims.firstOrNull { it.at == id }?.act
 
+    /**
+     * What is present and what can be done there.
+     *
+     * Inviting, content and ambient partition the composed elements: an element offering an Act is
+     * inviting and nothing else, an Ambient element is ambient and nothing else, and only what is
+     * left can be content. That is what keeps [Census.overcounted] at zero.
+     */
     fun census(): Census {
         val composed = composed()
-        val current = currentOffers
-        val offering = current.filterValues { it.second in composed }
-        val invitingIds = offering.values.map { it.second }.toSet()
+        val claims = currentClaims
+        val offering = claims.filter { it.at in composed }
+        val invitingIds = offering.mapTo(mutableSetOf()) { it.at }
 
         var content = 0
         var ambient = 0
@@ -189,13 +283,13 @@ class ElementRegistry {
         }
 
         return Census(
-            acts = current.size,
-            reachable = offering.count { visible(it.value.second) },
+            acts = claims.size,
+            reachable = offering.count { visible(it.at) },
             elements = composed.size,
             inviting = invitingIds.size,
             content = content,
             ambient = ambient,
-            unreachable = current.filterValues { it.second !in composed }.keys.toList(),
+            unreachable = claims.filter { it.at !in composed }.map { it.id },
             mute = composed.filter { id ->
                 id !in invitingIds && Job.Invite in jobsOf(id)
             },
@@ -205,10 +299,11 @@ class ElementRegistry {
 
     /** Everything the framework knows about this live surface. */
     fun auditFrame(surface: String): AuditFrame {
-        val byElement = currentOffers.values.associateBy { it.second }
-        val elements = composed().map { id ->
-            val placement = requireNotNull(tenant(id)?.placement)
-            val act = byElement[id]?.first
+        val byElement = currentClaims.associateBy { it.at }
+        val elements = composed().mapNotNull { id ->
+            val tenant = tenant(id) ?: return@mapNotNull null
+            val placement = tenant.seen ?: return@mapNotNull null
+            val act = byElement[id]?.act
             AuditElement(
                 id = id,
                 left = placement.bounds.left,
@@ -217,7 +312,7 @@ class ElementRegistry {
                 height = placement.bounds.height,
                 visible = placement.visible,
                 act = act?.id,
-                lifecycleAct = tenant(id)?.lifecycleAct,
+                lifecycleAct = tenant.lifecycleAct,
                 verb = act?.verb,
                 consequence = act?.consequence?.let { "${act.verb} -> ${it.target}" },
                 target = act?.consequence?.target,
@@ -226,10 +321,16 @@ class ElementRegistry {
                 blocked = act?.state() is ActState.Blocked,
                 jobs = jobsOf(id),
                 emphasis = act?.emphasis,
-                ambient = tenant(id)?.employment == Employment.Ambient,
+                ambient = tenant.employment == Employment.Ambient,
             )
         }
-        return AuditFrame(surface = surface, census = census(), elements = elements, gateAddresses = gateAddresses)
+        return AuditFrame(
+            surface = surface,
+            census = census(),
+            elements = elements,
+            gateAddresses = gateAddresses,
+            viewport = viewport,
+        )
     }
 
     internal fun forget(id: ElementId, owner: Any) {
@@ -247,14 +348,11 @@ class ElementRegistry {
         claim(id, owner).requester = requester
     }
 
-    internal fun attachToken(id: ElementId, owner: Any, token: @Composable () -> Unit) {
-        claim(id, owner).token = token
-    }
-
     @OptIn(ExperimentalFoundationApi::class)
     suspend fun escortTo(id: ElementId) {
         tenant(id)?.requester?.bringIntoView()
         articulating = id
+        articulationTick += 1
     }
 
     fun settleArticulation() {
@@ -264,42 +362,75 @@ class ElementRegistry {
     val placed: Set<ElementId> get() = composed()
 }
 
-private val NoRegistry = ElementRegistry()
-
-val LocalElements = staticCompositionLocalOf { NoRegistry }
+/**
+ * The registry of the nearest [ConveyanceHost], or of whatever a test or harness provides.
+ *
+ * There is no default. A registry shared by every composition that forgot its host would let
+ * unrelated screens see each other's elements, Acts and escorts, and report a surface that is
+ * not the one being looked at.
+ */
+val LocalElements = staticCompositionLocalOf<ElementRegistry> {
+    error("No ElementRegistry in this composition: wrap the surface in ConveyanceHost, or provide LocalElements.")
+}
 
 /** The Act whose rendered lifecycle currently contains this composition, when there is one. */
 internal val LocalActLifecycle = staticCompositionLocalOf<ActId?> { null }
 
-@OptIn(ExperimentalFoundationApi::class)
+/**
+ * Whether another place now covers the one being composed.
+ *
+ * Not static: only the elements that read it recompose when a place is covered or uncovered, not
+ * the whole screen underneath.
+ */
+internal val LocalOccluded = compositionLocalOf { false }
+
 @Composable
 fun Modifier.element(
     id: ElementId,
     token: (@Composable () -> Unit)? = null,
     employment: Employment? = null,
+): Modifier = registered(id, token, employment, derivedJobs = emptySet(), announce = true)
+
+/**
+ * [element], with the jobs the caller can prove and the announcement the caller will make itself.
+ *
+ * [announce] false is for an element whose own semantics already speak for it (an [Offer]), so the
+ * escort's arrival is not stated twice on one node.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun Modifier.registered(
+    id: ElementId,
+    token: (@Composable () -> Unit)?,
+    employment: Employment?,
+    derivedJobs: Set<Job>,
+    announce: Boolean,
 ): Modifier {
     val registry = LocalElements.current
     val lifecycleAct = LocalActLifecycle.current
+    val occluded = LocalOccluded.current
+    val reduced = LocalReducedMotion.current
     val requester = remember(id) { BringIntoViewRequester() }
     val claim = remember(id) { Any() }
-    DisposableEffect(registry, id, token, employment, lifecycleAct) {
+    DisposableEffect(registry, id) {
         registry.attach(id, claim, requester)
-        if (token != null) registry.attachToken(id, claim, token)
-        if (employment != null) registry.employ(id, claim, employment)
-        if (lifecycleAct != null) registry.attachLifecycle(id, claim, lifecycleAct)
         onDispose { registry.forget(id, claim) }
+    }
+    // Everything that can change without the element changing address is written in place.
+    SideEffect {
+        registry.update(id, claim, token, employment, lifecycleAct, derivedJobs, occluded)
     }
 
     val arriving = registry.articulating == id
+    // Read only while arriving, so an escort elsewhere does not recompose every element.
+    val arrival = if (arriving) registry.articulationTick else 0
     val settle = remember(id) { Animatable(0f) }
-    LaunchedEffect(arriving) {
-        if (arriving) {
-            settle.animateTo(1f, Motion.spec(Weight.Light))
-            settle.animateTo(0f, Motion.spec(Weight.Medium))
-        }
+    LaunchedEffect(arriving, arrival, reduced) {
+        if (arriving && !reduced) settle.animateTo(1f, Motion.spec(Weight.Light))
+        settle.animateTo(0f, Motion.spec(Weight.Medium))
     }
 
-    return bringIntoViewRequester(requester)
+    val placed = bringIntoViewRequester(requester)
         .graphicsLayer {
             val lift = settle.value
             scaleX = 1f + lift * 0.12f
@@ -307,6 +438,7 @@ fun Modifier.element(
         }
         .onGloballyPositioned { coordinates ->
             val size = coordinates.size
+            val surface = coordinates.findRootCoordinates().size
             registry.place(
                 id,
                 claim,
@@ -317,8 +449,18 @@ fun Modifier.element(
                     ),
                     visible = !coordinates.boundsInRoot().isEmpty,
                 ),
+                surface.width.toFloat(),
+                surface.height.toFloat(),
             )
         }
+    return if (announce && arriving) {
+        placed.semantics {
+            liveRegion = LiveRegionMode.Polite
+            stateDescription = ConveySpeech.ESCORTED
+        }
+    } else {
+        placed
+    }
 }
 
 fun subjectElement(subject: SubjectId): ElementId = ElementId("subject:${subject.value}")

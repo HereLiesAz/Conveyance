@@ -11,10 +11,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 
@@ -41,7 +42,20 @@ class Suppression {
     }
 }
 
-val LocalSuppression = staticCompositionLocalOf { Suppression() }
+/** What a composition outside any [ConveyanceHost] reads; [currentSuppression] swaps it for its own. */
+private val Unhosted = Suppression()
+
+val LocalSuppression = staticCompositionLocalOf { Unhosted }
+
+/**
+ * The suppression this composition shares, or its own when there is no host.
+ *
+ * A default instance shared by every hostless composition would let one screen's gesture hold
+ * another's escorts.
+ */
+@Composable
+internal fun currentSuppression(): Suppression =
+    hostedOrOwn(LocalSuppression.current, Unhosted) { Suppression() }
 
 /** Whether anything currently registered says a gesture is in progress. A throwing predicate counts false. */
 private fun anyHeld(suppression: Suppression): Boolean =
@@ -57,7 +71,7 @@ private fun anyHeld(suppression: Suppression): Boolean =
  */
 @Composable
 fun Modifier.suppressEscort(settleMs: Long = 400L, active: () -> Boolean): Modifier {
-    val suppression = LocalSuppression.current
+    val suppression = currentSuppression()
     val owner = remember { Any() }
     val currentActive = rememberUpdatedState(active)
     DisposableEffect(suppression, owner) {
@@ -72,9 +86,13 @@ fun Modifier.suppressEscort(settleMs: Long = 400L, active: () -> Boolean): Modif
  *
  * Rising edge is immediate: the moment any registered predicate goes true, this is true. Falling
  * edge waits the largest registered settle window before flipping back, so a carry never begins
- * over the tail of a gesture that has only just finished — and a fresh suppression arriving mid-wait
+ * over the tail of a gesture that has only just finished -- and a fresh suppression arriving mid-wait
  * re-holds immediately rather than letting the stale timer win.
+ *
+ * Nothing is polled while nothing is registered: a predicate can only be reading something
+ * outside the snapshot system if a hold exists to own it.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @Composable
 internal fun rememberEscortSuppressed(suppression: Suppression): State<Boolean> {
     val suppressed = remember { mutableStateOf(anyHeld(suppression)) }
@@ -82,10 +100,17 @@ internal fun rememberEscortSuppressed(suppression: Suppression): State<Boolean> 
         val rawOf = { anyHeld(suppression) }
         val settleOf = { suppression.holds.values.maxOfOrNull { it.first }?.coerceAtLeast(0L) ?: 0L }
         var settleJob: Job? = null
-        merge(
-            snapshotFlow { rawOf() },
-            flow { while (true) { emit(rawOf()); delay(REACTIVITY_POLL_MS) } },
-        ).distinctUntilChanged().collect { on ->
+        val polled = snapshotFlow { suppression.holds.isNotEmpty() }
+            .distinctUntilChanged()
+            .transformLatest { holding ->
+                if (holding) {
+                    while (true) {
+                        emit(rawOf())
+                        delay(REACTIVITY_POLL_MS)
+                    }
+                }
+            }
+        merge(snapshotFlow { rawOf() }, polled).distinctUntilChanged().collect { on ->
             if (on) {
                 settleJob?.cancel()
                 settleJob = null
