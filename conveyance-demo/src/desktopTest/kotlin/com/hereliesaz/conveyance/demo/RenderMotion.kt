@@ -190,9 +190,12 @@ class RenderMotion {
 
     /** Return: the exit a hand can find, which folds the place back into the row it grew out of. */
     @Test
-    fun `returning`() = film("07-return", frames = 60) { frame ->
+    fun `returning`() = film("07-return", frames = 70) { frame ->
         if (frame == 6) touch(SubjectId("photo.3"))
-        if (frame == 30) touch(ElementId("act:return.photo.3"))
+        // Frame 30 was before the place had finished growing out of the roll, so its return Offer
+        // was not yet placed and the registry had nothing at its id (CI run 47025704956). 38 is
+        // the frame `entering and returning` already returns on.
+        if (frame == 38) touch(ElementId("act:return.photo.3"))
     }
 
     private fun writeGif(target: File, frames: List<BufferedImage>, delayMs: Int) {
