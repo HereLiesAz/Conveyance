@@ -16,6 +16,12 @@ kotlin {
         namespace = "com.hereliesaz.conveyance.demo"
         compileSdk = libs.versions.compileSdk.get().toInt()
         minSdk = libs.versions.minSdk.get().toInt()
+        // The photographs are Compose resources, which this plugin packages for Android only when
+        // the target's own resource support is on; it is off by default. Without it the Android
+        // launcher would have no pictures to show. The same switch convey's library sets.
+        androidResources {
+            enable = true
+        }
     }
     jvm("desktop")
 
@@ -26,6 +32,8 @@ kotlin {
             implementation(compose.foundation)
             implementation(compose.material)
             implementation(compose.ui)
+            // The roll's photographs, read from common code on every target.
+            implementation(compose.components.resources)
         }
         // No external design-system libraries: the demo is built from this repository's own
         // modules, so it resolves from this build alone and nothing it shows depends on a
@@ -45,6 +53,13 @@ kotlin {
             }
         }
     }
+}
+
+compose.resources {
+    // A stable, demo-local package for the generated Res class, rather than one derived from the
+    // Gradle project's group and name.
+    packageOfResClass = "com.hereliesaz.conveyance.demo.resources"
+    publicResClass = false
 }
 
 compose.desktop {

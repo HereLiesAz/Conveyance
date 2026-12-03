@@ -66,6 +66,9 @@ class RenderMotion {
             scene.close()
         }
         writeGif(File(out, "$name.gif"), captured, delayMs = 33)
+        // One still per film as well, from two thirds of the way through, for a page that cannot
+        // play a GIF.
+        ImageIO.write(captured[captured.size * 2 / 3], "png", File(out, "$name.png"))
         assertTrue(File(out, "$name.gif").length() > 0, "$name produced no film")
     }
 
@@ -77,19 +80,51 @@ class RenderMotion {
             scene.sendPointerEvent(PointerEventType.Release, Offset(x, y))
         }
 
+        fun centre(id: ElementId): Offset {
+            val where = assertNotNull(registry.bounds(id), "Nothing at $id.")
+            return Offset(where.center.x, where.center.y)
+        }
+
         /** Touch a named element where it currently is, and say so if it is not on screen. */
         fun touch(id: ElementId) {
-            val where = assertNotNull(registry.bounds(id), "Nothing to touch at $id.")
-            tap(where.center.x, where.center.y)
+            val at = centre(id)
+            tap(at.x, at.y)
         }
 
         fun touch(subject: SubjectId) = touch(subjectElement(subject))
+
+        private var from = Offset.Zero
+        private var to = Offset.Zero
+
+        /**
+         * One frame of a drag that starts at [start] and takes [length] frames.
+         *
+         * The endpoints are read from the registry on the first frame, where the elements are then,
+         * and the finger moves in a straight line between them one frame at a time.
+         */
+        fun glide(frame: Int, start: Int, length: Int, from: () -> Offset, to: () -> Offset) {
+            when (frame) {
+                start -> {
+                    this.from = from()
+                    this.to = to()
+                    scene.sendPointerEvent(PointerEventType.Press, this.from)
+                }
+                in (start + 1) until (start + length) -> {
+                    val t = (frame - start) / length.toFloat()
+                    scene.sendPointerEvent(PointerEventType.Move, this.from + (this.to - this.from) * t)
+                }
+                start + length -> scene.sendPointerEvent(PointerEventType.Release, this.to)
+            }
+        }
     }
 
-    /** The Migration: an empty tray is its own invitation, and the shutter moves in once used. */
+    private val photo2 = SubjectId("photo.2")
+    private val ines = ElementId("person:ines")
+
+    /** The Migration: an empty roll is its own invitation, and the shutter moves in once used. */
     @Test
     fun `the migration`() = film("01-migration", frames = 55, initial = 0) { frame ->
-        // An empty tray is the only state in which the Migration exists. The shutter sits in the
+        // An empty roll is the only state in which the Migration exists. The shutter sits in the
         // middle of the space it is inviting you to fill; taking one photograph sends it home.
         if (frame == 8) touch(ElementId("act:photo.new"))
         if (frame == 26) touch(ElementId("act:photo.new"))
@@ -98,67 +133,64 @@ class RenderMotion {
     /**
      * Enter and Return: the thing you touched becomes the place you are in, and gives it back.
      *
-     * This is the law the manifesto opens with, rendered. The photograph does not disappear and get
-     * replaced by a screen; it grows into one, and on the way out it shrinks into the slot it holds
-     * in the tray — the slot it holds *now*, which is why nobody ever loses their place.
+     * The photograph does not disappear and get replaced by a screen; it grows into one, and on the
+     * way out it shrinks into the row it holds in the roll.
      */
     @Test
     fun `entering and returning`() = film("02-enter", frames = 70) { frame ->
-        if (frame == 6) touch(SubjectId("photo.2"))
-        // The visible return is the way back out.
+        if (frame == 6) touch(photo2)
         if (frame == 38) touch(ElementId("act:return.photo.2"))
     }
 
     /**
-     * The Escort: reaching to send before choosing anyone does not refuse you in place.
+     * The Escort: tapping to send before choosing anyone does not refuse you in place.
      *
-     * The photograph leans toward the people — that is the Refuse signature, resistance at the point
-     * of contact — and then the person you were missing settles under your attention. No message,
-     * no greyed-out control, no explanation.
+     * The photograph leans toward the faces, and then the faces settle under your attention.
      */
     @Test
     fun `the escort`() = film("03-escort", frames = 60) { frame ->
-        if (frame == 5) touch(SubjectId("photo.2"))
-        if (frame == 30) touch(SubjectId("photo.2"))
+        if (frame == 5) touch(photo2)
+        if (frame == 30) touch(photo2)
     }
 
     /**
-     * Send: the photograph leaves your hands and arrives somewhere you can point at, and the person
-     * it went to warms. This is the entire argument for a visible destination.
+     * Send, by hand: the photograph is carried to a face, the faces swell to receive it, and the one
+     * it is dropped on takes it.
      */
     @Test
-    fun `sending`() = film("04-send", frames = 75) { frame ->
-        if (frame == 5) touch(SubjectId("photo.2"))
-        if (frame == 30) touch(ElementId("person:ines"))
-        if (frame == 42) touch(SubjectId("photo.2"))
-        // The send returns to the tray on its own; the row stays, held by the person it went to.
+    fun `sending by dragging onto a face`() = film("04-send", frames = 80) { frame ->
+        if (frame == 5) touch(photo2)
+        glide(frame, start = 28, length = 14, from = { centre(subjectElement(photo2)) }, to = { centre(ines) })
+    }
+
+    /** Recall, by hand: the photograph is pulled back out of the face that holds it. */
+    @Test
+    fun `recalling by pulling out of the face`() = film("05-recall", frames = 110) { frame ->
+        if (frame == 5) touch(photo2)
+        glide(frame, start = 28, length = 14, from = { centre(subjectElement(photo2)) }, to = { centre(ines) })
+        glide(frame, start = 70, length = 14, from = { centre(ines) }, to = { centre(frameElement) })
     }
 
     /**
-     * Destroy and the Ghost: giving something up leaves its shape behind, pressed flat, exactly
-     * where it was.
-     *
-     * No confirmation dialog interrupts the discard, and none is needed — the residue left in the
-     * tray is the safety mechanism, not a question asked before the fact. Pulling the flattened
-     * slot back is what recovery looks like: not a snackbar in a different postcode, but the same
-     * gap, filled back in.
+     * Discard, by throwing the photograph aside: the roll keeps a sliver of it where it was, and
+     * the sliver shortens as the time to take it back runs out. Tapping the sliver restores it.
      */
     @Test
-    fun `discarding and recovering`() = film("05-discard", frames = 100) { frame ->
-        if (frame == 5) touch(SubjectId("photo.2"))
-        // Discarding returns to the tray by itself, so the residue is there to be pulled back.
-        if (frame == 25) touch(ElementId("act:photo.discard.photo.2"))
-        if (frame == 65) touch(ElementId("ghost:photo.2"))
+    fun `discarding and recovering`() = film("06-discard", frames = 120) { frame ->
+        if (frame == 5) touch(photo2)
+        glide(
+            frame,
+            start = 28,
+            length = 8,
+            from = { centre(subjectElement(photo2)) },
+            to = { centre(subjectElement(photo2)) + Offset(width * 0.55f, 0f) },
+        )
+        if (frame == 95) touch(ElementId("ghost:photo.2"))
     }
 
-    /**
-     * Return: the exit a hand can find, which folds the place back into the slot it grew out of.
-     *
-     * Nothing is sent or destroyed; the whole distinction of this film is that the person goes
-     * back to where they were rather than to a screen that merely resembles it.
-     */
+    /** Return: the exit a hand can find, which folds the place back into the row it grew out of. */
     @Test
-    fun `returning`() = film("06-return", frames = 60) { frame ->
+    fun `returning`() = film("07-return", frames = 60) { frame ->
         if (frame == 6) touch(SubjectId("photo.3"))
         if (frame == 30) touch(ElementId("act:return.photo.3"))
     }
