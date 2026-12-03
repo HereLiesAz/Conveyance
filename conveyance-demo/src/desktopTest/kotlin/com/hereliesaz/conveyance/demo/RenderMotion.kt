@@ -105,8 +105,8 @@ class RenderMotion {
     @Test
     fun `entering and returning`() = film("02-enter", frames = 70) { frame ->
         if (frame == 6) touch(SubjectId("photo.2"))
-        // The surrounding ground is the way back out.
-        if (frame == 38) tap(40f, height - 40f)
+        // The visible return is the way back out.
+        if (frame == 38) touch(ElementId("act:return.photo.2"))
     }
 
     /**
@@ -131,6 +131,7 @@ class RenderMotion {
         if (frame == 5) touch(SubjectId("photo.2"))
         if (frame == 30) touch(ElementId("person:ines"))
         if (frame == 42) touch(SubjectId("photo.2"))
+        // The send returns to the tray on its own; the row stays, held by the person it went to.
     }
 
     /**
@@ -145,20 +146,21 @@ class RenderMotion {
     @Test
     fun `discarding and recovering`() = film("05-discard", frames = 100) { frame ->
         if (frame == 5) touch(SubjectId("photo.2"))
-        if (frame == 25) touch(ElementId("discard:photo.2"))
-        if (frame == 45) tap(40f, height - 40f)
+        // Discarding returns to the tray by itself, so the residue is there to be pulled back.
+        if (frame == 25) touch(ElementId("act:photo.discard.photo.2"))
         if (frame == 65) touch(ElementId("ghost:photo.2"))
     }
 
     /**
-     * Reveal: a count that was already true becomes visible, in the exact spot it was true in.
+     * Return: the exit a hand can find, which folds the place back into the slot it grew out of.
      *
-     * Nothing travels and no place changes — the whole distinction between Reveal and every other
-     * verb here is that this is the one where the person does not go anywhere.
+     * Nothing is sent or destroyed; the whole distinction of this film is that the person goes
+     * back to where they were rather than to a screen that merely resembles it.
      */
     @Test
-    fun `revealing the tally`() = film("06-reveal", frames = 45) { frame ->
-        if (frame == 10) touch(ElementId("tally"))
+    fun `returning`() = film("06-return", frames = 60) { frame ->
+        if (frame == 6) touch(SubjectId("photo.3"))
+        if (frame == 30) touch(ElementId("act:return.photo.3"))
     }
 
     private fun writeGif(target: File, frames: List<BufferedImage>, delayMs: Int) {

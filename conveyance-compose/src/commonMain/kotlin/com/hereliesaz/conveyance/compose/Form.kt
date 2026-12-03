@@ -1,3 +1,6 @@
+// Renaming this file would rename its JVM facade class, which is public binary API.
+@file:Suppress("MatchingDeclarationName")
+
 package com.hereliesaz.conveyance.compose
 
 import androidx.compose.runtime.Composable
@@ -6,8 +9,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import com.hereliesaz.conveyance.ElementId
+import com.hereliesaz.conveyance.Employment
 import com.hereliesaz.conveyance.Form
+import com.hereliesaz.conveyance.Job
 
 /**
  * A [Form]'s live fill state -- which [com.hereliesaz.conveyance.FormField]s currently hold a
@@ -36,7 +46,10 @@ class FormState internal constructor(private val form: Form, private val filledS
     val percentComplete: Float get() = form.percentComplete(filled)
     val isComplete: Boolean get() = form.isComplete(filled)
 
-    /** Call this reactively off the field's own current value -- see this class's own KDoc for why a one-shot call is unsafe across recovery. */
+    /**
+     * Call this reactively off the field's own current value -- see this class's own KDoc for why a
+     * one-shot call is unsafe across recovery.
+     */
     fun mark(field: ElementId, hasValue: Boolean = true) {
         filledState.value = if (hasValue) filledState.value + field else filledState.value - field
     }
@@ -68,3 +81,28 @@ private val filledFieldsSaver: Saver<MutableState<Set<ElementId>>, List<String>>
         save = { it.value.map(ElementId::value) },
         restore = { saved -> mutableStateOf(saved.map(::ElementId).toSet()) },
     )
+
+/**
+ * Make this element the group [form] describes, and register it under the form's own address.
+ *
+ * A form of more than one field does four jobs no single field does, whether or not anyone declares
+ * them (see [Form]): it reports how much is left, binds its fields together, shows the work toward
+ * completion, and confirms when there is none left. Those jobs are credited here from the fact that
+ * the element *is* the form, so the caller states nothing to satisfy the four-job minimum. A
+ * one-field form is not a group and is credited nothing. [employment] is still honoured for anything
+ * the caller can add.
+ *
+ * The same facts are given to assistive technology: completion is exposed as a progress value, and
+ * what remains is stated in words.
+ */
+@Composable
+fun Modifier.form(form: Form, state: FormState, employment: Employment? = null): Modifier {
+    val grouped = form.fields.size > 1
+    val jobs = if (grouped) setOf(Job.Report, Job.Group, Job.Progress, Job.Confirm) else emptySet()
+    val remaining = form.requiredFields.count { it.id !in state.filled }
+    return registered(form.id, token = null, employment = employment, derivedJobs = jobs, announce = true)
+        .semantics {
+            progressBarRangeInfo = ProgressBarRangeInfo(state.percentComplete, 0f..1f)
+            stateDescription = if (remaining == 0) "Complete" else "$remaining required left"
+        }
+}

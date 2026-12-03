@@ -86,7 +86,11 @@ class CollectionSlotsTest {
                 "doc.2.delete",
                 SubjectId("2"),
                 target = ElementId("list"),
-                inverse = com.hereliesaz.conveyance.Act.create("doc.2.restore", SubjectId("2"), into = ElementId("list")),
+                inverse = com.hereliesaz.conveyance.Act.create(
+                    "doc.2.restore",
+                    SubjectId("2"),
+                    into = ElementId("list"),
+                ),
             ),
             at = ElementId("list"),
         )

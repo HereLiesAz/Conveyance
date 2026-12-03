@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
+import com.hereliesaz.conveyance.ElementId
 import com.hereliesaz.conveyance.Signature
 import com.hereliesaz.conveyance.Verb
 import com.hereliesaz.conveyance.Weight
@@ -40,15 +41,22 @@ class Stage internal constructor() {
      *
      * The caller supplies the endpoints and the thing that travels; the signature decides what the
      * journey looks like. Nothing here takes a duration, and nothing takes a curve.
+     *
+     * [toElement], when given, is the address the flight is headed for: the flight follows wherever
+     * that element is now rather than where it was at launch, so a destination that moves in the
+     * air is flown to truthfully (`grammar.truthful-retarget`). [to] is where it lands if the
+     * element has gone.
      */
+    @Suppress("LongParameterList") // A flight is these six facts; only the last has a default.
     internal fun launch(
         signature: Signature,
         from: Rect,
         to: Rect,
         weight: Weight,
         token: @Composable () -> Unit,
+        toElement: ElementId? = null,
     ) {
-        flights += Flight(next++, signature, from, to, weight, token)
+        flights += Flight(next++, signature, from, to, weight, token, toElement)
     }
 
     internal fun land(flight: Flight) {
@@ -56,6 +64,7 @@ class Stage internal constructor() {
     }
 }
 
+@Suppress("LongParameterList") // A plain holder of one journey's facts; grouping them would only add a layer.
 internal class Flight(
     val key: Long,
     val signature: Signature,
@@ -63,6 +72,7 @@ internal class Flight(
     val to: Rect,
     val weight: Weight,
     val token: @Composable () -> Unit,
+    val toElement: ElementId? = null,
 )
 
 /**
@@ -74,6 +84,7 @@ internal class Flight(
  */
 @Composable
 internal fun FlightLayer(stage: Stage, flight: Flight) {
+    val registry = LocalElements.current
     val progress = remember(flight.key) { Animatable(0f) }
 
     LaunchedEffect(flight.key) {
@@ -81,11 +92,13 @@ internal fun FlightLayer(stage: Stage, flight: Flight) {
         stage.land(flight)
     }
 
+    // Read each frame, so the end of the journey is wherever its destination is now.
+    val destination = flight.toElement?.let { registry.bounds(it) } ?: flight.to
     val t = progress.value
-    val left = lerp(flight.from.left, flight.to.left, t)
-    val top = lerp(flight.from.top, flight.to.top, t)
-    val width = lerp(flight.from.width, flight.to.width, t)
-    val height = lerp(flight.from.height, flight.to.height, t)
+    val left = lerp(flight.from.left, destination.left, t)
+    val top = lerp(flight.from.top, destination.top, t)
+    val width = lerp(flight.from.width, destination.width, t)
+    val height = lerp(flight.from.height, destination.height, t)
 
     // Send diminishes into its destination; the others arrive at full presence. This is the one
     // place a verb's ending differs, and it is why Send reads as "gone somewhere" rather than

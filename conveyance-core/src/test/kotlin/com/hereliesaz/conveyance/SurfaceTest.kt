@@ -40,7 +40,10 @@ class SurfaceTest {
 
     @Test
     fun `a product is audited surface by surface`() {
-        val product = Product("p", listOf(deadEndSurface("first", Rank.Primary), deadEndSurface("second", Rank.Primary)))
+        val product = Product(
+            "p",
+            listOf(deadEndSurface("first", Rank.Primary), deadEndSurface("second", Rank.Primary)),
+        )
 
         val findings = Conscience.audit(product)
 
@@ -72,7 +75,9 @@ class SurfaceTest {
     @Test
     fun `a surface declares nothing until told to`() {
         val surface = Surface("empty")
-        assertTrue(surface.elements.isEmpty() && surface.gates.isEmpty() && surface.places.isEmpty() && surface.acts.isEmpty())
+        assertTrue(
+            surface.elements.isEmpty() && surface.gates.isEmpty() && surface.places.isEmpty() && surface.acts.isEmpty(),
+        )
         assertTrue(Conscience.audit(surface).isEmpty())
     }
 }

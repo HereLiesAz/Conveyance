@@ -1,3 +1,6 @@
+// Renaming this file would rename its JVM facade class, which is public binary API.
+@file:Suppress("MatchingDeclarationName")
+
 package com.hereliesaz.conveyance.compose
 
 import androidx.compose.animation.core.Animatable
@@ -5,12 +8,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -19,26 +26,35 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Constraints
+import com.hereliesaz.conveyance.ElementId
 import com.hereliesaz.conveyance.Place
 import com.hereliesaz.conveyance.PlaceId
+import com.hereliesaz.conveyance.SubjectId
 import com.hereliesaz.conveyance.Weight
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Where a person is, and how they got there.
  *
- * Enter and Return are the two verbs the framework declared and never rendered, which meant the law
- * they serve had no code behind it. They are also the two that matter most: continuity between
- * screens is the whole of Law 2, and a person who has been teleported has lost the map they were
- * building and needs words to rebuild it.
+ * Enter and Return are the two verbs the framework declared and never rendered, which meant the
+ * clause they serve ([`continuity.antecedent`](docs/SPEC-CLAUSES.md)) had no code behind it. They
+ * are also the two that matter most: continuity between screens is what keeps a person's map of the
+ * product, and a person who has been teleported has lost the map they were building and needs words
+ * to rebuild it.
  *
  * So a place is not swapped in. It **grows out of the element that was touched**, and on the way
- * back it **shrinks into that element where it now sits** — not where it used to be, because the
+ * back it **shrinks into that element where it now sits** -- not where it used to be, because the
  * screen underneath may have moved while the person was away. That is why the origin is resolved
  * from the registry at the moment of return rather than captured on the way out.
+ *
+ * The stack is saved with the rest of the instance state, so a recreated activity or a restored tab
+ * returns to the same place. Only the places themselves are saved, not an animation in progress.
  */
 @Stable
 class PlacesState internal constructor(root: Place, private val scope: CoroutineScope) {
@@ -47,6 +63,9 @@ class PlacesState internal constructor(root: Place, private val scope: Coroutine
 
     /** 0 = collapsed into the origin element, 1 = filling the window. */
     internal val extent = Animatable(1f)
+
+    /** Whether motion is reduced: a place then appears and leaves in one frame, at the same bounds. */
+    internal var reduced: Boolean = false
 
     /** The place on its way out, still drawn until it has finished shrinking. */
     internal var receding by mutableStateOf<Place?>(null)
@@ -60,8 +79,8 @@ class PlacesState internal constructor(root: Place, private val scope: Coroutine
      * The status vocabulary this stack publishes, for anything that needs to read where a person
      * is without composing this host itself.
      *
-     * A [Gate] is just `() -> Boolean`, so a product can already write
-     * `Gate("in detail", livesAt = ...) { places.isActive(detailId) }` without any new type — the
+     * A [com.hereliesaz.conveyance.Gate] is just `() -> Boolean`, so a product can already write
+     * `Gate("in detail", livesAt = ...) { places.isActive(detailId) }` without any new type -- the
      * whole cost of this being a real capability rather than a wish was making the read reactive,
      * which it already is: [stack] is snapshot state, so a gate whose condition reads [isActive]
      * during composition reactivates the moment the stack changes, the same way any other gate
@@ -77,21 +96,38 @@ class PlacesState internal constructor(root: Place, private val scope: Coroutine
         get() = if (receding != null) stack.lastOrNull() else stack.getOrNull(stack.lastIndex - 1)
 
     /**
-     * Serializes [enter] and [back].
+     * Serializes [enter] and [back] so two writers never drive [stack], [extent] and [receding] at
+     * once.
      *
-     * Both are `suspend` and both mutate [stack], [extent] and [receding] across several
-     * suspension points. Nothing about a system back gesture guarantees it cannot land while a
-     * person's own tap is still mid-[enter] -- and two interleaved writers driving one
-     * [Animatable] and one stack is not a state a person could ever have asked for, just one nobody
-     * ruled out. A journey is serialized the way an act already is: the second one waits, rather
-     * than the two of them corrupting each other's motion.
+     * Serialized is not the same as waiting: a Back that lands while an Enter is still growing does
+     * not queue behind it, it stops the growth where it is and returns from there (see [back]). The
+     * lock only ever makes the second of two movements start from where the first actually ended.
      */
     private val inFlight = Mutex()
 
+    /** Whether an [enter] is currently animating, which is the only thing a Back may cut short. */
+    private var growing = false
+
     internal suspend fun enter(place: Place, weight: Weight): Unit = inFlight.withLock {
+        // Entering a place already on the stack would put the same place on it twice, and give two
+        // layers one identity. The person is already there; there is nothing to grow into.
+        if (stack.any { it.id == place.id }) return@withLock
         stack += place
+        if (reduced) {
+            extent.snapTo(1f)
+            return@withLock
+        }
         extent.snapTo(0f)
-        extent.animateTo(1f, Motion.spec(weight))
+        growing = true
+        try {
+            extent.animateTo(1f, Motion.spec(weight))
+        } catch (interrupted: CancellationException) {
+            // A Back stopped the growth. That is a retarget, not this coroutine being cancelled;
+            // if it is also cancelled, it is not ours to swallow.
+            if (!currentCoroutineContext().isActive) throw interrupted
+        } finally {
+            growing = false
+        }
     }
 
     /**
@@ -116,15 +152,62 @@ class PlacesState internal constructor(root: Place, private val scope: Coroutine
      *
      * Returning false rather than throwing lets a host decide what a back gesture means at the
      * root, which is a question about the product rather than about this framework.
+     *
+     * A Back during an Enter is honoured at once and from where the place had got to: the growth
+     * stops and the place shrinks from its current size, instead of finishing a journey the person
+     * has already abandoned (`grammar.truthful-retarget`).
      */
-    suspend fun back(weight: Weight = Weight.Heavy): Boolean = inFlight.withLock {
-        if (stack.size <= 1) return@withLock false
-        receding = stack.removeAt(stack.lastIndex)
-        extent.snapTo(1f)
-        extent.animateTo(0f, Motion.spec(weight))
-        receding = null
-        extent.snapTo(1f)
-        true
+    suspend fun back(weight: Weight = Weight.Heavy): Boolean {
+        if (growing) extent.stop()
+        return inFlight.withLock {
+            if (stack.size <= 1) return@withLock false
+            // Only a place that arrived whole starts its return at full size; one cut short keeps
+            // the extent it had reached, so the return is continuous with what was on screen.
+            val cutShort = extent.value < 1f
+            receding = stack.removeAt(stack.lastIndex)
+            if (!cutShort) extent.snapTo(1f)
+            // Zero launch velocity: Back stops the growth, it does not let its momentum carry the
+            // place a little further first.
+            if (reduced) extent.snapTo(0f) else extent.animateTo(0f, Motion.spec(weight), initialVelocity = 0f)
+            receding = null
+            extent.snapTo(1f)
+            true
+        }
+    }
+
+    internal companion object {
+        /** Id, origin, subject: the three strings a saved place is flattened to. */
+        private const val PLACE_FIELDS = 3
+
+        /**
+         * Saves the places above [root], and restores a stack that starts from the same [root].
+         *
+         * Each place is three strings: its id, its origin and its subject, with an empty string
+         * standing for none (no identity in this framework may be blank, so the two cannot be
+         * confused). A root place has no origin and so is restored as a root.
+         */
+        fun saver(root: Place, scope: CoroutineScope): Saver<PlacesState, List<String>> = Saver(
+            save = { state ->
+                state.stack.drop(1).flatMap { place ->
+                    listOf(place.id.value, place.origin?.value.orEmpty(), place.subject?.value.orEmpty())
+                }
+            },
+            restore = { saved ->
+                PlacesState(root, scope).also { restored ->
+                    saved.chunked(PLACE_FIELDS).filter { it.size == PLACE_FIELDS }.forEach { (id, origin, subject) ->
+                        restored.stack += if (origin.isEmpty()) {
+                            Place.root(id)
+                        } else {
+                            Place.from(
+                                id = id,
+                                origin = ElementId(origin),
+                                subject = subject.takeIf { it.isNotEmpty() }?.let(::SubjectId),
+                            )
+                        }
+                    }
+                }
+            },
+        )
     }
 }
 
@@ -135,7 +218,10 @@ val LocalPlaces = staticCompositionLocalOf<PlacesState?> { null }
  *
  * The place beneath is drawn first and stays still. The place in motion is drawn on top, laid out
  * between its origin element's bounds and the whole window, so entering and returning are the same
- * geometry run in opposite directions — which is exactly what the grammar says they are.
+ * geometry run in opposite directions -- which is exactly what the grammar says they are.
+ *
+ * The system Back gesture steps back through the stack while there is anywhere to go, wherever the
+ * platform has one to offer; at the root it is left to the host.
  */
 @Composable
 fun Places(
@@ -144,9 +230,16 @@ fun Places(
     content: @Composable (Place) -> Unit,
 ) {
     val registry = LocalElements.current
+    val reduced = LocalReducedMotion.current
     val scope = rememberCoroutineScope()
-    val places = remember(root.id) { PlacesState(root, scope) }
+    val saver = remember(root, scope) { PlacesState.saver(root, scope) }
+    val places = rememberSaveable(root.id.value, saver = saver) { PlacesState(root, scope) }
+    SideEffect { places.reduced = reduced }
     var window by remember { mutableStateOf(Rect.Zero) }
+
+    PlatformBackHandler(enabled = places.depth > 1) {
+        scope.launch { places.back() }
+    }
 
     CompositionLocalProvider(LocalPlaces provides places) {
         Box(
@@ -154,8 +247,6 @@ fun Places(
                 .fillMaxSize()
                 .onGloballyPositioned { window = it.boundsInRoot() },
         ) {
-            places.beneath?.let { content(it) }
-
             val moving = places.current
             // The claim *underneath* the moving place, never the moving place's own. A detail
             // place that shows the same subject legitimately answers to the same address, and
@@ -163,15 +254,8 @@ fun Places(
             val origin = moving.origin?.let { registry.anchor(it) }
             val extent = places.extent.value
 
-            // One call site for content(moving), always -- the branch decides which Modifier to
-            // hand it, never which composable to call. The first version branched on an if/else
-            // around two textually distinct `Box { content(moving) }` calls, and Compose groups a
-            // branch by its source position: the instant extent crossed 1f the whole subtree the
-            // person had just arrived at was disposed under the abandoned branch and rebuilt fresh
-            // under the other one, silently resetting any local state inside it (scroll position,
-            // focus, an in-progress field) at the exact moment Law 2 promises continuity. A
-            // Modifier is just a value; swapping which one a single call site receives does not
-            // restructure the composition, so the subtree is never torn down.
+            // The motion is a Modifier, so which one a layer receives never changes which
+            // composable it calls.
             val motion = if (origin == null || extent >= 1f || window.isEmpty) {
                 // Nothing to grow from, or already arrived. A root place is always simply here.
                 Modifier.fillMaxSize()
@@ -192,7 +276,21 @@ fun Places(
                     }
                 }
             }
-            Box(motion) { content(moving) }
+
+            // One composition per place, for as long as the place is on the stack. A place keeps
+            // its state across its change of role: the screen that was current becomes the one
+            // beneath, and the one beneath becomes current again on the way back, and in neither
+            // direction is it rebuilt. Compose groups by call site and does not move state between
+            // sites, so the layers are not two sites with a place handed from one to the other: they
+            // are one loop, keyed by the place.
+            listOfNotNull(places.beneath, moving).forEach { place ->
+                key(place.id) {
+                    val covering = place.id == moving.id
+                    CompositionLocalProvider(LocalOccluded provides !covering) {
+                        Box(if (covering) motion else Modifier.fillMaxSize()) { content(place) }
+                    }
+                }
+            }
         }
     }
 }

@@ -451,7 +451,8 @@ class ConscienceTest {
             "[Warning] IdleWorker at s\n" +
                 "Found: invoice.send is doing 2 jobs\n" +
                 "Try: Reimagine it until it honestly does four jobs. Enrich interface objects.\n" +
-                "Examples, ideas, and opt-out: https://github.com/HereLiesAz/Conveyance/blob/main/docs/RULES-AND-OPTOUTS.md#employment",
+                "Examples, ideas, and opt-out: " +
+                "https://github.com/HereLiesAz/Conveyance/blob/main/docs/RULES-AND-OPTOUTS.md#employment",
             log,
         )
     }

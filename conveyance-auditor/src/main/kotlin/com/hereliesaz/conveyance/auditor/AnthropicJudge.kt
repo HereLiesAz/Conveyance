@@ -2,6 +2,7 @@ package com.hereliesaz.conveyance.auditor
 
 import com.anthropic.client.AnthropicClient
 import com.anthropic.client.okhttp.AnthropicOkHttpClient
+import com.anthropic.core.JsonValue
 import com.anthropic.errors.AnthropicIoException
 import com.anthropic.errors.AnthropicServiceException
 import com.anthropic.models.messages.Base64ImageSource
@@ -66,14 +67,17 @@ class AnthropicJudge(
             .model(Model.of(model))
             .maxTokens(maxTokens)
             .addUserMessageOfContentBlockParams(blocks)
-        temperature?.let { params.temperature(it) }
+        // anthropic-java 3.15 has no typed temperature setter, so it goes as a raw body property.
+        temperature?.let { params.putAdditionalBodyProperty("temperature", JsonValue.from(it)) }
 
         val response = try {
             sdk.messages().create(params.build())
         } catch (refused: AnthropicServiceException) {
-            throw JudgeRejected(refused.statusCode(), "$name answered ${refused.statusCode()}: ${refused.message}", refused)
+            val status = refused.statusCode()
+            throw JudgeRejected(status, "$name answered $status: ${refused.message}", refused)
         } catch (offline: AnthropicIoException) {
-            throw JudgeUnreachable("$name could not be reached: ${offline.message ?: offline.javaClass.simpleName}", offline)
+            val reason = offline.message ?: offline.javaClass.simpleName
+            throw JudgeUnreachable("$name could not be reached: $reason", offline)
         }
 
         val text = response.content()

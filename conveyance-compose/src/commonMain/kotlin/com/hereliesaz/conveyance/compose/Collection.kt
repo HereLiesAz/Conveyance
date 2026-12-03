@@ -1,3 +1,6 @@
+// Renaming this file would rename its JVM facade class, which is public binary API.
+@file:Suppress("MatchingDeclarationName")
+
 package com.hereliesaz.conveyance.compose
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -7,14 +10,25 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.key as composeKey
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import com.hereliesaz.conveyance.Act
+import com.hereliesaz.conveyance.ActState
 import com.hereliesaz.conveyance.ElementId
 import com.hereliesaz.conveyance.SubjectId
 import com.hereliesaz.conveyance.Weight
@@ -55,11 +69,19 @@ internal fun <T> Slot<T>.subject(key: (T) -> SubjectId): SubjectId = when (this)
  * 4. **It draws the Ghost itself.** There is no slot for the application to fill, because a residue
  *    the application draws is a residue the framework did not provide.
  *
+ * Each row is composed under its subject's identity, so a row's own state stays with its subject
+ * when another row is removed or reordered.
+ *
  * The Migration and the Ghost both live here because both are facts about collections rather than
  * about controls: one is where new things come from, the other is that a destroyed thing's place is
- * kept for a while.
+ * kept for a while. The creation control sits centred while the collection is empty and moves to
+ * its corner when it is not; under reduced motion it is in the right place at once.
+ *
+ * A residue is only drawn here once the subject has left [items], so an act that destroys a subject
+ * should remove it from the list as part of performing, before it settles.
  */
 @Composable
+@Suppress("LongParameterList") // Each parameter is a distinct fact about the list; callers name them all.
 fun <T> Collection(
     items: List<T>,
     creator: Act,
@@ -68,7 +90,7 @@ fun <T> Collection(
     creatorContent: @Composable ActScope.() -> Unit,
     item: @Composable (T) -> Unit,
 ) {
-    val ghosts = LocalGhosts.current
+    val ghosts = currentGhosts()
     val recovery = rememberCoroutineScope()
     val order = remember { mutableStateListOf<SubjectId>() }
     val slots = resolveSlots(items, key, ghosts, order)
@@ -91,7 +113,7 @@ fun <T> Collection(
     // between two positions; it travels, because the travel is the part that teaches where it went.
     val settled by animateFloatAsState(
         targetValue = if (slots.isEmpty()) 0f else 1f,
-        animationSpec = Motion.spec(Weight.Medium),
+        animationSpec = conveyedSpec(Weight.Medium),
         label = "migration",
     )
 
@@ -100,34 +122,39 @@ fun <T> Collection(
     Box(modifier.element(creator.consequence.target)) {
         Column {
             slots.forEach { slot ->
-                when (slot) {
-                    is Slot.Present -> {
-                        val subject = key(slot.item)
-                        likeness[subject] = slot.item
-                        Box(
-                            Modifier.element(
-                                id = subjectElement(subject),
-                                token = { item(slot.item) },
-                                // No employment declared: registering a token is already the
-                                // evidence that this element identifies a particular subject.
-                            ),
-                        ) {
-                            item(slot.item)
+                composeKey(slot.subject(key)) {
+                    when (slot) {
+                        is Slot.Present -> {
+                            val subject = key(slot.item)
+                            likeness[subject] = slot.item
+                            Box(
+                                Modifier.element(
+                                    id = subjectElement(subject),
+                                    token = { item(slot.item) },
+                                    // No employment declared: registering a token is already the
+                                    // evidence that this element identifies a particular subject.
+                                ),
+                            ) {
+                                item(slot.item)
+                            }
                         }
-                    }
 
-                    is Slot.Gone -> ghosts[slot.subject]?.let { residue ->
-                        GhostSlot(
-                            residue = residue,
-                            // Recover hands back the inverse rather than performing it, so it
-                            // moves through the same five states as any other act. Discarding
-                            // that return value here would clear the residue without ever
-                            // running what actually restores the subject.
-                            onRecover = {
-                                recovery.launch { ghosts.recover(residue.subject)?.engage() }
-                            },
-                            content = { likeness[slot.subject]?.let { item(it) } },
-                        )
+                        is Slot.Gone -> ghosts[slot.subject]?.let { residue ->
+                            GhostSlot(
+                                residue = residue,
+                                // The restoring act is engaged here, and the residue is released
+                                // only once it has settled: a recovery that is refused leaves the
+                                // residue where it was, so there is something to try again.
+                                onRecover = { phase ->
+                                    recovery.launch {
+                                        val restoring = residue.inverse
+                                        val outcome = restoring.engage { phase(it) }
+                                        if (outcome is ActState.Settled) ghosts.release(residue.subject)
+                                    }
+                                },
+                                content = { likeness[slot.subject]?.let { item(it) } },
+                            )
+                        }
                     }
                 }
             }
@@ -150,32 +177,60 @@ fun <T> Collection(
 /**
  * The residue, drawn by the framework, in the slot its subject held.
  *
- * It is the subject itself, compressed — not an icon, not a bar, not a word. That is the whole
+ * It is the subject itself, compressed -- not an icon, not a bar, not a word. That is the whole
  * argument for the Ghost over an undo snackbar: the person is looking at the gap the thing left, so
  * the thing is what should be sitting in it, flattened and waiting. Pulling it back restores it.
  *
- * Geometry only. Nothing here spends a colour, because every channel already carries an assigned
- * meaning and "recently deleted" is not one of them.
+ * Geometry only. Nothing here spends a colour.
+ *
+ * The compressed copy is drawn but not touchable: whatever the application's own item does when
+ * tapped is not what a tap on a residue means. A transparent layer over the whole slot takes the tap
+ * and recovers, and tells assistive technology what it is -- a button that restores the subject,
+ * announced when it appears.
+ *
+ * While the restoring act runs the residue is deformed like any engaged element, and a refusal is
+ * spoken on it; a recovery already running ignores a second tap.
  */
 @Composable
-private fun GhostSlot(residue: Residue, onRecover: () -> Unit, content: @Composable () -> Unit) {
+private fun GhostSlot(
+    residue: Residue,
+    onRecover: (phase: (ActState) -> Unit) -> Unit,
+    content: @Composable () -> Unit,
+) {
+    var phase by remember(residue.serial) { mutableStateOf<ActState?>(null) }
+    val working = phase as? ActState.Yielding
     val open by animateFloatAsState(
         targetValue = 0.34f,
-        animationSpec = Motion.spec(residue.weight),
+        animationSpec = conveyedSpec(residue.weight),
         label = "ghost",
     )
-    Box(
-        modifier = Modifier
-            .element(ghostElement(residue.subject))
-            .clickable { onRecover() }
-            .graphicsLayer {
-                scaleY = open
-                // Held down rather than lifted: it is not gone, it is pressed flat.
-                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
-            }
-            .clipToBounds(),
-    ) {
-        content()
+    // Only while the restoring act runs: an indeterminate Yield pulses for as long as it is composed.
+    val squeeze = if (working != null) Modifier.yielding(working.extent, residue.weight) else Modifier
+    val spoken = phase?.let { ConveySpeech.state(it) } ?: ConveySpeech.RECOVERABLE
+    Box(Modifier.element(ghostElement(residue.subject))) {
+        Box(
+            modifier = squeeze
+                .graphicsLayer {
+                    scaleY = open
+                    // Held down rather than lifted: it is not gone, it is pressed flat.
+                    transformOrigin = TransformOrigin(0.5f, 0f)
+                }
+                .clipToBounds(),
+        ) {
+            content()
+        }
+        Box(
+            Modifier
+                .matchParentSize()
+                .semantics(mergeDescendants = true) {
+                    contentDescription = residue.subject.value
+                    stateDescription = spoken
+                    liveRegion = LiveRegionMode.Polite
+                }
+                .clickable(onClickLabel = "Restore ${residue.subject.value}", role = Role.Button) {
+                    if (phase !is ActState.Yielding) onRecover { phase = it }
+                },
+        )
     }
 }
 

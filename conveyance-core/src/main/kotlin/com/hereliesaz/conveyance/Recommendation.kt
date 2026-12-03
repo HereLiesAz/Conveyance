@@ -308,6 +308,21 @@ object ConsolidationAdvisor {
     }
 
     /**
+     * Whether the ascending [sorted] array holds [value]. A hand-rolled search because the stdlib's
+     * `IntArray.binarySearch` does not resolve in common code on the JS and wasm targets.
+     */
+    private fun containsSorted(sorted: IntArray, value: Int): Boolean {
+        var low = 0
+        var high = sorted.size - 1
+        while (low <= high) {
+            val mid = (low + high) ushr 1
+            val probe = sorted[mid]
+            if (probe < value) low = mid + 1 else if (probe > value) high = mid - 1 else return true
+        }
+        return false
+    }
+
+    /**
      * Calls [visit] with every connected subset of exactly [size] vertices (sorted), each once,
      * stopping once [work] (a shared counter) reaches [MAX_GROUPS_EXAMINED].
      *
@@ -321,7 +336,7 @@ object ConsolidationAdvisor {
         work: IntArray,
         visit: (IntArray) -> Unit,
     ) {
-        fun adjacent(a: Int, b: Int) = neighbours[a].binarySearch(b) >= 0
+        fun adjacent(a: Int, b: Int) = containsSorted(neighbours[a], b)
 
         fun extend(subset: IntArray, extension: List<Int>, root: Int) {
             work[0]++

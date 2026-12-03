@@ -55,7 +55,9 @@ class ConveyanceAuditorTest {
         viewport = viewport,
     )
 
-    private val predictions = """{"predictions":[{"where":"top left","expectation":"saves it","certain":true}],"missing":["is it permanent"]}"""
+    private val predictions =
+        """{"predictions":[{"where":"top left","expectation":"saves it","certain":true}],""" +
+            """"missing":["is it permanent"]}"""
 
     private fun verdicts(vararg rows: String) = """{"verdicts":[${rows.joinToString(",")}],"omissions":[]}"""
 
@@ -159,7 +161,8 @@ class ConveyanceAuditorTest {
     fun `a json null is nothing, not the word null`() {
         val report = audit(
             predictions,
-            """{"verdicts":[{"element":null,"grade":"Right","predicted":null,"actual":"a","note":null}],"omissions":[null,"x"]}""",
+            """{"verdicts":[{"element":null,"grade":"Right","predicted":null,"actual":"a","note":null}],""" +
+                """"omissions":[null,"x"]}""",
             frame(),
         )
 
@@ -223,7 +226,11 @@ class ConveyanceAuditorTest {
 
     @Test
     fun `a fully graded surface has nothing ungraded`() {
-        val report = audit(predictions, verdicts(row("a", "Right"), row("b", "Wrong")), frame(element("a"), element("b")))
+        val report = audit(
+            predictions,
+            verdicts(row("a", "Right"), row("b", "Wrong")),
+            frame(element("a"), element("b")),
+        )
 
         assertTrue(report.ungraded.isEmpty())
         assertEquals(2, report.verdicts.size)

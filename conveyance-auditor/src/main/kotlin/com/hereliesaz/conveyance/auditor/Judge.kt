@@ -42,7 +42,12 @@ object Judges {
      */
     private val compatible = listOf(
         Provider("OPENAI_API_KEY", "OpenAI", "https://api.openai.com/v1", "gpt-5"),
-        Provider("GEMINI_API_KEY", "Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-pro"),
+        Provider(
+            "GEMINI_API_KEY",
+            "Gemini",
+            "https://generativelanguage.googleapis.com/v1beta/openai",
+            "gemini-2.5-pro",
+        ),
         Provider("XAI_API_KEY", "xAI", "https://api.x.ai/v1", "grok-4"),
         Provider("GROQ_API_KEY", "Groq", "https://api.groq.com/openai/v1", "llama-4-scout-17b-16e-instruct"),
         Provider("MISTRAL_API_KEY", "Mistral", "https://api.mistral.ai/v1", "pixtral-large-latest"),
@@ -72,35 +77,28 @@ object Judges {
         fun env(name: String): String? = environment(name)?.takeIf { it.isNotBlank() }
         val modelOverride = env("CONVEYANCE_JUDGE_MODEL")
 
-        env("CONVEYANCE_JUDGE_URL")?.let { url ->
-            val model = modelOverride ?: DEFAULT_LOCAL_MODEL
-            return OpenAiCompatibleJudge(
+        // Each source is tried in order of intent and the first that applies wins; the last always does.
+        return env("CONVEYANCE_JUDGE_URL")?.let { url ->
+            OpenAiCompatibleJudge(
                 label = "custom",
                 baseUrl = withScheme(url),
-                model = model,
+                model = modelOverride ?: DEFAULT_LOCAL_MODEL,
                 apiKey = env("CONVEYANCE_JUDGE_KEY"),
             )
-        }
-
-        if (env("ANTHROPIC_API_KEY") != null) {
-            return AnthropicJudge(model = modelOverride ?: AnthropicJudge.DEFAULT_MODEL)
-        }
-
-        compatible.forEach { provider ->
-            val key = env(provider.key)
-            if (key != null) {
-                return OpenAiCompatibleJudge(
+        } ?: env("ANTHROPIC_API_KEY")?.let {
+            AnthropicJudge(model = modelOverride ?: AnthropicJudge.DEFAULT_MODEL)
+        } ?: compatible.firstNotNullOfOrNull { provider ->
+            env(provider.key)?.let { key ->
+                OpenAiCompatibleJudge(
                     label = provider.label,
                     baseUrl = provider.baseUrl,
                     model = modelOverride ?: provider.model,
                     apiKey = key,
                 )
             }
-        }
-
-        // Nobody said anything, so look for a model running on this machine. No key, no account,
-        // no bill -- the audit should be something you can try, not something you have to buy.
-        return OpenAiCompatibleJudge(
+        } ?: OpenAiCompatibleJudge(
+            // Nobody said anything, so look for a model running on this machine. No key, no account,
+            // no bill -- the audit should be something you can try, not something you have to buy.
             label = "local",
             baseUrl = ollamaUrl(env("OLLAMA_HOST")),
             model = modelOverride ?: DEFAULT_LOCAL_MODEL,

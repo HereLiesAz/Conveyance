@@ -25,12 +25,16 @@ class AnthropicJudgeWireTest {
         var path = ""
     }
 
-    private fun message(text: String?) = """
-        {"id":"msg_1","type":"message","role":"assistant","model":"claude-test",
-         "content":[${if (text == null) "" else """{"type":"text","text":${ObjectMapper().writeValueAsString(text)},"citations":null}"""}],
-         "stop_reason":"end_turn","stop_sequence":null,
-         "usage":{"input_tokens":1,"output_tokens":1}}
-    """.trimIndent()
+    private fun message(text: String?): String {
+        val quoted = ObjectMapper().writeValueAsString(text)
+        val block = if (text == null) "" else """{"type":"text","text":$quoted,"citations":null}"""
+        return """
+            {"id":"msg_1","type":"message","role":"assistant","model":"claude-test",
+             "content":[$block],
+             "stop_reason":"end_turn","stop_sequence":null,
+             "usage":{"input_tokens":1,"output_tokens":1}}
+        """.trimIndent()
+    }
 
     private fun serving(status: Int, reply: String, seen: Seen = Seen()): HttpServer =
         HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
