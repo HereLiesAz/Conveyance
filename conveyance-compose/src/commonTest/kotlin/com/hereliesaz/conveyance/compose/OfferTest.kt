@@ -19,6 +19,7 @@ import com.hereliesaz.conveyance.Act
 import com.hereliesaz.conveyance.ActState
 import com.hereliesaz.conveyance.ElementId
 import com.hereliesaz.conveyance.Gate
+import com.hereliesaz.conveyance.Job
 import com.hereliesaz.conveyance.Practice
 import com.hereliesaz.conveyance.Refusal
 import com.hereliesaz.conveyance.SubjectId
@@ -221,6 +222,27 @@ class OfferTest {
             registry.offering(detailElement),
             "The detail's own Offer should be registered before the row ever leaves.",
         )
+
+        // While both are mounted, each is an element the act is offered from. Keeping only the
+        // newest claim cost the older element its Invite, its offering (so Route could not find the
+        // act there) and its act in the audit.
+        listOf(rowElement, detailElement).forEach { at ->
+            assertTrue(Job.Invite in registry.jobsOf(at), "${at.value} offers the act, so it invites.")
+            assertEquals(send.id, registry.offering(at)?.id, "${at.value} should answer for the act.")
+        }
+        val frame = registry.auditFrame("invoice")
+        listOf(rowElement, detailElement).forEach { at ->
+            assertEquals(
+                send.id,
+                frame.elements.first { it.id == at }.act,
+                "The audit should report the act on ${at.value}.",
+            )
+        }
+        assertEquals(1, frame.census.acts, "One act, however many elements offer it.")
+        assertEquals(1, frame.census.reachable, "One act, reachable from either element.")
+        assertEquals(2, frame.census.inviting, "Both elements invite.")
+        assertTrue(frame.census.unreachable.isEmpty())
+        assertTrue(frame.census.mute.isEmpty(), "Neither element invites without an act behind it.")
 
         rowPresent = false
         waitForIdle()

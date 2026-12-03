@@ -125,8 +125,16 @@ class ElementRegistry {
 
     private val offered = mutableStateMapOf<ActId, List<OfferClaim>>()
 
+    /**
+     * Every live offering: one per element that offers an Act, so one Act offered from two
+     * elements (a list row and the detail place growing out of it) appears twice.
+     *
+     * Each element that offers an Act invites, and each is somewhere a [com.hereliesaz.conveyance.Route]
+     * can find it, so nothing here keeps only the newest claim. What counts Acts rather than elements
+     * ([census], [resolvedEmphasis]) counts the distinct [OfferClaim.id]s.
+     */
     private val currentClaims: List<OfferClaim>
-        get() = offered.values.mapNotNull { it.lastOrNull() }
+        get() = offered.values.flatten()
 
     /** Every address currently a gate's own, derived from the Acts now offered. */
     val gateAddresses: Set<ElementId>
@@ -257,6 +265,13 @@ class ElementRegistry {
         if (remaining.isEmpty()) offered.remove(id) else offered[id] = remaining
     }
 
+    /**
+     * The Act offered at [id], from whichever element there offers one.
+     *
+     * An Act offered from two elements is found at both. When two different Acts are offered at
+     * one address, one of them answers, the same one [auditFrame] reports there: one address
+     * offering two Acts is ambiguous to a [com.hereliesaz.conveyance.Route] whichever is chosen.
+     */
     fun offering(id: ElementId): Act? = currentClaims.firstOrNull { it.at == id }?.act
 
     /**
@@ -265,12 +280,18 @@ class ElementRegistry {
      * Inviting, content and ambient partition the composed elements: an element offering an Act is
      * inviting and nothing else, an Ambient element is ambient and nothing else, and only what is
      * left can be content. That is what keeps [Census.overcounted] at zero.
+     *
+     * Acts are counted once however many elements offer them; every element that offers one is
+     * inviting. An Act is reachable when any of its elements is visible, and unreachable only when
+     * none of them is composed.
      */
     fun census(): Census {
         val composed = composed()
         val claims = currentClaims
         val offering = claims.filter { it.at in composed }
         val invitingIds = offering.mapTo(mutableSetOf()) { it.at }
+        val acts = claims.mapTo(mutableSetOf()) { it.id }
+        val composedActs = offering.mapTo(mutableSetOf()) { it.id }
 
         var content = 0
         var ambient = 0
@@ -285,13 +306,13 @@ class ElementRegistry {
         }
 
         return Census(
-            acts = claims.size,
-            reachable = offering.count { visible(it.at) },
+            acts = acts.size,
+            reachable = offering.filter { visible(it.at) }.mapTo(mutableSetOf()) { it.id }.size,
             elements = composed.size,
             inviting = invitingIds.size,
             content = content,
             ambient = ambient,
-            unreachable = claims.filter { it.at !in composed }.map { it.id },
+            unreachable = acts.filter { it !in composedActs },
             mute = composed.filter { id ->
                 id !in invitingIds && Job.Invite in jobsOf(id)
             },
@@ -299,9 +320,15 @@ class ElementRegistry {
         )
     }
 
-    /** Everything the framework knows about this live surface. */
+    /**
+     * Everything the framework knows about this live surface.
+     *
+     * An Act offered from two elements is reported on both: each is an element a person can reach
+     * it by.
+     */
     fun auditFrame(surface: String): AuditFrame {
-        val byElement = currentClaims.associateBy { it.at }
+        val byElement = mutableMapOf<ElementId, OfferClaim>()
+        currentClaims.forEach { claim -> byElement.getOrPut(claim.at) { claim } }
         val elements = composed().mapNotNull { id ->
             val tenant = tenant(id) ?: return@mapNotNull null
             val placement = tenant.seen ?: return@mapNotNull null
