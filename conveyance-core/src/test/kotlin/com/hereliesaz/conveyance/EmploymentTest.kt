@@ -85,7 +85,7 @@ class EmploymentTest {
     }
 
     @Test
-    fun `the glossary lists every job once, in order, with a meaning`() {
+    fun `the glossary lists every job once in order with a meaning`() {
         val glossary = Job.glossary()
         assertEquals(Job.entries, glossary.map { it.first })
         assertTrue(glossary.all { (_, meaning) -> meaning.isNotBlank() && meaning.endsWith(".") })

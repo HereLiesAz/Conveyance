@@ -33,7 +33,7 @@ class CensusTest {
     }
 
     @Test
-    fun `chrome per act divides by acts, and by nothing on a surface with none`() {
+    fun `chrome per act divides by acts and by nothing on a surface with none`() {
         assertEquals(2.5f, census(acts = 2, elements = 7, inviting = 2).chromePerAct)
         assertEquals(5f, census(acts = 0, elements = 5).chromePerAct)
     }
