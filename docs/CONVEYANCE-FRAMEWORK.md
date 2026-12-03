@@ -174,7 +174,7 @@ Offer(save) {
 }
 ~~~
 
-The Act keeps its own declaration in `act.emphasis`. Compose can ask `resolvedEmphasis()` for the level the current visible Act hierarchy can actually present.
+The Act keeps its own declaration in `act.emphasis`. The `ActScope` an `Offer` hands its control carries `emphasis`, the level the current visible Act hierarchy can actually present, already resolved, and no declared level.
 
 There is no need for Conveyance to invent a second styling-token framework on top of Compose.
 
@@ -393,7 +393,7 @@ Conveyance wants the first and has no use for the second.
 
 Channels are how a person perceives meaning, and some people perceive none of them visually. The Act model already knows an Act's consequence, gate, inverse and state, so it can describe all of them to assistive technology without anyone writing prose on the screen. Critical state must also stay legible without color alone.
 
-This is a requirement, not a description of what ships. The Compose binding currently emits no accessibility semantics, and `reducedMotion` is a host parameter that is not read from the operating system. See [`access.semantic-layer`](SPEC-CLAUSES.md#access.semantic-layer) and [TODO](TODO.md).
+This is a requirement, and the Compose binding meets part of it. `Offer`, `Form`, the collection's residue and an escorted element emit semantics whose words `Speech.kt` derives from the model; an Escort moves focus to the gate; the host reads the platform's reduced-motion setting on Android, JS and wasm (desktop reports none), once per composition, unless the host passes `reducedMotion`. Focus does not follow continuity into an entered place, and a new residue is announced but not focused. See [`access.semantic-layer`](SPEC-CLAUSES.md#access.semantic-layer) and [TODO](TODO.md).
 
 ### Visual tension is allowed to work
 
@@ -429,7 +429,7 @@ A screen can present **at most one** Heroic Act.
 
 With zero or one visible Heroic declaration, every Act keeps its declared level.
 
-"Visible" means what the Compose registry currently sees on screen: an Element whose bounds are clipped away by scrolling does not count. A second Heroic scrolling into view therefore demotes the first, and scrolling it away restores it. That is the intended meaning of "this screen", and it is also why presentation reads `resolvedEmphasis()` and never the declaration.
+"Visible" means what the Compose registry currently sees on screen: an Element whose bounds are clipped away by scrolling does not count. A second Heroic scrolling into view therefore demotes the first, and scrolling it away restores it. That is the intended meaning of "this screen", and it is also why presentation reads the resolved level (`ActScope.emphasis`) and never the declaration.
 
 If two or more visible Acts claim Heroic, there is no unique title. The visible Act outline resolves one rung lower:
 
@@ -441,7 +441,7 @@ Tertiary   → Supporting
 Supporting → Supporting
 ~~~
 
-`Supporting` is the floor, so under contention `Tertiary` and `Supporting` both present as `Supporting`; the ladder loses a distinction at the bottom rather than inventing a sixth level. The declarations themselves are not changed. `act.emphasis` remains what the developer said; Compose derives the presented level with `resolvedEmphasis()`.
+`Supporting` is the floor, so under contention `Tertiary` and `Supporting` both present as `Supporting`; the ladder loses a distinction at the bottom rather than inventing a sixth level. The declarations themselves are not changed. `act.emphasis` remains what the developer said; Compose derives the presented level and hands it to the control as `ActScope.emphasis`.
 
 Every Act factory declares `Supporting` unless told otherwise, so emphasis is opt-in: an Act that says nothing claims nothing.
 
@@ -490,7 +490,7 @@ That gives Conscience enough evidence to reason about the surface as a system.
 
 ### Compact findings
 
-Conscience reports. It does not gate anything on its own: nothing in this repository calls `Conscience.blocks()`, so no Gradle task or CI step fails on a finding. To gate, call `Conscience.audit` over the registry's `auditFrame()` from a test and assert `!Conscience.blocks(findings)`.
+Conscience reports. It does not gate anything on its own, and nothing in this repository calls `Conscience.blocks()`. The one place a finding fails a build is `conveyance-demo`'s `DemoAudit` (desktop test), which asserts the demo's tray and detail screens have no `Error` findings; it runs only in the opt-in demo build, and CI's `demo` job is non-blocking (`continue-on-error`). To gate, call `Conscience.audit` over the registry's `auditFrame()` from a test and assert `!Conscience.blocks(findings)`.
 
 Severity is evidence, not mood. A finding is an `Error` only when it is `Proven` by the declarations or the live registry and prints the witness it stands on: a gate whose resolver is not composed, an Act offered by nothing that is composed, an element declared `Ambient` that offers an Act, a place whose origin is not on the surface, a census that counts more elements than exist. A finding that rests on inference (a consolidation suggestion, a crowded surface, an under-employed element, a contested hero) is a `Warning`. A build that fails on a guess teaches developers the framework lies, so an inference never becomes an Error. `Conscience.blocks()` is true exactly when an Error exists.
 

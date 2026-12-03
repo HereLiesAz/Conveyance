@@ -152,16 +152,8 @@ The pressure is intentional. Before introducing confirmation friction, look for 
 > the collection surface in `Collection.kt`) implement, and it is the mechanism that makes a
 > confirmation dialog unnecessary.
 >
-> Do not confuse it with `ConveyWeight.Ghost` in the downstream
-> [`convey`](https://github.com/HereLiesAz/convey) library (a separate Kotlin Multiplatform design
-> system built on this Manifesto). There, `Ghost` is the lowest tier of a four-step *visual
-> hierarchy* vocabulary (Hero / Primary / Secondary / Ghost) — a decorative, inert element that
-> carries no emphasis. It has nothing to do with destruction, reversal, or residue. The name
-> collision is coincidental and lives in a downstream implementation this spec does not own;
-> `convey` names its own destruction-residue mechanism `ConveyReversal` precisely because
-> `ConveyWeight.Ghost` had already taken the word. Anyone extending this spec should keep reading
-> "Ghost" here as destruction-residue, and qualify the word explicitly whenever both ecosystems are
-> in scope.
+> `convey`'s `ConveyWeight.Ghost` is now only a deprecated alias for `ConveyWeight.Supporting`, an
+> emphasis level, not a residue; `convey`'s residue mechanism is `ConveyReversal`.
 
 ### Opt-out — `Act.destroyIrreversibly(...)`
 
@@ -233,8 +225,8 @@ val publish = Act.send(
 In Compose:
 
 ~~~kotlin
-act.emphasis             // declared functional level
-scope.resolvedEmphasis() // level after current-screen hierarchy is resolved
+act.emphasis   // declared functional level
+scope.emphasis // level after current-screen hierarchy is resolved: what the control presents
 ~~~
 
 A theme may map those levels onto whatever combination of typography, shape, motion, space, colour, haptics, sound, or surrounding response belongs to that product. Conveyance defines the hierarchy, not the costume.

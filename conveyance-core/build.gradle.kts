@@ -18,6 +18,11 @@ kotlin {
     js { browser() }
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs { browser() }
+    // convey (Compose Multiplatform) targets iOS and depends on this module, so the model has to
+    // compile there too. Kotlin/Native's iOS toolchain needs a macOS host; elsewhere
+    // kotlin.native.ignoreDisabledTargets (gradle.properties) skips these quietly.
+    iosArm64()
+    iosSimulatorArm64()
 
     compilerOptions {
         // The core carries no UI toolkit, no platform, and no runtime dependency of any kind.

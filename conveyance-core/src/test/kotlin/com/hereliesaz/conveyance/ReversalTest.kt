@@ -20,7 +20,7 @@ class ReversalTest {
      * return one value for them. The scope is what has to differ.
      */
     @Test
-    fun `every reversible destruction is heavy, yet each scope gets its own window`() {
+    fun `every reversible destruction is heavy yet each scope gets its own window`() {
         val windows = Scope.entries.map { scope ->
             val act = reversibleDestroy(scope)
             assertEquals(Weight.Heavy, act.weight, "$scope")

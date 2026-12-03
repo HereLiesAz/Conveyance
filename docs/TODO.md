@@ -43,7 +43,7 @@ May our elements be worthy people indeed.
 
 - [x] Expose screen-relative resolved emphasis through the Compose runtime.
 - [x] Verify there is no framework styling path that reads raw `act.emphasis` directly instead of going through resolution when screen-relative presentation is required.
-- [ ] As shipped expressive composables/themes begin mapping emphasis to presentation, make that mapping consume resolved emphasis by construction rather than by convention.
+- [x] As shipped expressive composables/themes begin mapping emphasis to presentation, make that mapping consume resolved emphasis by construction rather than by convention. `Offer` resolves the level and hands it to the control as `ActScope.emphasis`, the only emphasis the scope carries; `declaredEmphasis` and `resolvedEmphasis()` remain only as deprecated aliases. `CensusTest` checks that a control presents the demoted level while a second Heroic is in view and the declared one once it leaves. Still reachable: `ActScope.act.emphasis`, because `act` stays public for the composable sets that read the Act; presenting it is a convention violation, not something the type prevents.
 
 ### 5. Deepen dynamic linter object mapping
 
@@ -110,8 +110,8 @@ The audit was done as one pass rather than another wholesale rewrite: search for
 These are claims the documents used to make that the code does not back. They are now stated honestly in the documents; each stays open until the code catches up.
 
 - [ ] A declared job is credited without evidence. Verify declared `Progress`, `Confirm` and `Interrupt` against the rendered element, or flag them as unverified in the finding.
-- [ ] Conscience is never run by the build. It now emits proven Errors as well as Warnings, and `Conscience.blocks()` says whether any Error exists; decide whether a product or this build should fail on it and wire it (see [Framework §12](CONVEYANCE-FRAMEWORK.md#12-conscience-is-a-design-critic-with-runtime-evidence)).
-- [ ] Accessibility semantics are not emitted by the Compose binding, and `reducedMotion` is not read from the operating system. See [`access.semantic-layer`](SPEC-CLAUSES.md#access.semantic-layer).
+- [ ] Conscience gates no required build. Only `conveyance-demo`'s `DemoAudit` asserts no `Error` findings, in the opt-in, non-blocking demo job. Conscience emits proven Errors as well as Warnings, and `Conscience.blocks()` says whether any Error exists; decide whether a product or this build should fail on it and wire it (see [Framework §12](CONVEYANCE-FRAMEWORK.md#12-conscience-is-a-design-critic-with-runtime-evidence)).
+- [ ] Accessibility in the Compose binding is partial. `Speech.kt` derives the words; `Offer`, `Form`, the residue and escorted elements emit semantics; an Escort moves focus; platform reduced motion is read once per composition on Android, JS and wasm (not on desktop). Focus does not follow an entered place, and a new residue is not focused. See [`access.semantic-layer`](SPEC-CLAUSES.md#access.semantic-layer).
 - [ ] `Channel` is a fixed enum with no override hook, and nothing audits channel use; Rules "Visual channels" is guidance, not enforcement.
 - [ ] The downstream libraries still cite the 2026-09-02 spec by Law, Part and section number and still enforce retired clauses (`ambientBudget`, Primary quota). The citation list is in [Clauses](SPEC-CLAUSES.md#citations-found-in-the-downstream-repositories).
 - [ ] The `:conveyance-demo*` build is opt-in (`-Pconveyance.includeDemo=true`) and its CI job is non-blocking. The demo no longer depends on the composable-set libraries or `convey`; it uses only `:conveyance-compose`. Make the job blocking once it has compiled and its `DemoAudit` tests have run on CI. See [Compatibility](COMPATIBILITY.md).

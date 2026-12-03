@@ -180,7 +180,7 @@ class ConscienceTest {
     }
 
     @Test
-    fun `one heroic act offered from two elements is one hero, not two`() {
+    fun `one heroic act offered from two elements is one hero not two`() {
         val publish = ActId("publish")
         val frame = frameOf(
             auditElement(ElementId("toolbar.publish"), act = publish, emphasis = ActEmphasis.Heroic),

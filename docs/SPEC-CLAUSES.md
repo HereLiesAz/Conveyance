@@ -318,7 +318,7 @@ Weight is the mass the framework gives an element's motion: **Light** (responsiv
 
 It is derived from three facts: the consequence class (which sets the base), the scope (how much of the person's world is touched) and whether the Act is reversible (a thing you can take back costs less to try, so reversibility lightens by at most one step and never below the class base).
 
-**Naming.** "Weight" means this, and only this, in canon. The Act hierarchy is **ActEmphasis** ([`emphasis.ladder`](#emphasis.ladder)). `convey` called its four-tier hierarchy `ConveyWeight` and `convey-web` called canon's emphasis "weight"; both names are being migrated. See [`COMPATIBILITY.md`](COMPATIBILITY.md#weight-and-actemphasis).
+**Naming.** "Weight" means this, and only this, in canon. The Act hierarchy is **ActEmphasis** ([`emphasis.ladder`](#emphasis.ladder)). `convey` (`ConveyWeight`) and `convey-web` (`weight`) implement emphasis under the name "weight"; their levels and ladder match canon. See [`COMPATIBILITY.md`](COMPATIBILITY.md#weight-and-actemphasis).
 
 <a id="employment.four-jobs"></a>
 ### employment.four-jobs: a working element does at least four jobs
@@ -372,7 +372,7 @@ The old Part IV (§4.3) said the opposite ("the type never infers them") and §7
 
 **Status:** retired · **Scope:** model · **Old:** §4.3 ("budgeted per surface so it cannot quietly become the norm") · **Replaced by:** [`employment.ambient`](#employment.ambient)
 
-Withdrawn. The current framework has no ambient quota; the safeguard against Ambient becoming the norm is that it must tell the truth (see above) and that the Census reports ambient and chrome counts. **`convey` and `convey-web` still carry a budget** (`ambientBudget = 3`), which is a retired rule living on in downstream code.
+Withdrawn. The current framework has no ambient quota; the safeguard against Ambient becoming the norm is that it must tell the truth (see above) and that the Census reports ambient and chrome counts. `convey` has removed its budget; `convey-web` keeps an `ambientBudget` option, deprecated and ignored.
 
 <a id="benefit.principle"></a>
 ### benefit.principle: never warn where you can reverse
@@ -517,14 +517,14 @@ Conscience reports the conflict as `HeroOfTheHill`. The named opt-out is to decl
 
 **Status:** canon-normative · **Scope:** model · **Old:** none · **Current:** Framework §§2, 11
 
-`act.emphasis` is what the developer said; `resolvedEmphasis()` is what the current visible outline can present. Anything that styles presentation from emphasis consumes the resolved level.
+`act.emphasis` is what the developer said; the resolved level is what the current visible outline can present. Anything that styles presentation from emphasis consumes the resolved level. In `conveyance-compose` that is by construction: `Offer` resolves the level and the control's `ActScope` carries only that, as `emphasis`.
 
 <a id="emphasis.no-quota"></a>
 ### emphasis.no-quota: no budget on any level but the top
 
 **Status:** canon-normative · **Scope:** model · **Old:** replaces §4.1 "one primary per surface" and audit 6 · **Current:** Framework §14
 
-There is no quota on Primary, Secondary, Tertiary or Supporting. Fifty Primaries are a design smell, not something the library is entitled to crash on. Heroic's singularity is structural, not a budget. A binding that enforces a Primary quota (`convey`'s `maxPrimary = 3`) is enforcing a retired rule ([`conscience.primary-contention`](#conscience.primary-contention)).
+There is no quota on Primary, Secondary, Tertiary or Supporting. Fifty Primaries are a design smell, not something the library is entitled to crash on. Heroic's singularity is structural, not a budget. A binding that enforces a Primary quota is enforcing a retired rule ([`conscience.primary-contention`](#conscience.primary-contention)).
 
 ---
 
@@ -649,7 +649,7 @@ A person using a screen reader cannot perceive a morph, a Ghost or an Escort, so
 
 Because the framework knows what every Act means it can describe every Act in words; it simply declines to write those words on the screen. The same structure serves automated testing (stable identities, declared consequences) and any surface that genuinely needs prose.
 
-**Honest status.** This clause is canon and is **not met by the reference bindings today**: the Compose binding emits no semantics, and `reducedMotion` is a host parameter that defaults to false and is not read from the operating system. The old Law 5 and the manifesto's "stop relying on text" both depend on this clause being true; until it is, they overreach. See [`TODO.md`](TODO.md).
+**Honest status.** Partly met by the Compose binding. Met: the action description (`Speech.kt`, spoken by `Offer`); a blocked Act's state names its gate, and an Escort brings the gate into view, focuses it and announces it (`ElementRegistry.escortTo`); an escort to a gate that is not composed is recorded in `ElementRegistry.missedEscorts` and reported by Conscience as `DeadEnd`; the residue is an announced, clickable restore button in the item's place; Yield is spoken as the engaged `Offer`'s state ("Working, 40 percent") in a polite live region; the host reads reduced motion from Android, JS and wasm. Not met: focus continuity into an entered place; desktop reduced motion (no setting is read; the host's `reducedMotion` parameter is the only source); the platform setting is read once per composition, so a change while running is not seen. No screen reader has been run against any of it. See [`TODO.md`](TODO.md).
 
 ---
 
@@ -691,7 +691,7 @@ Engaging a blocked Act does not do nothing and does not show a message. The elem
 
 A destroyed subject collapses in place and leaves a Ghost: a compressed residue occupying the space the subject held, in the position it held. Pulling the Ghost restores the subject; letting it be lets it go. The undo is **where the thing was**, not in a bar at the bottom of the screen that steals the space and then leaves. There is no modal interruption before the fact and no orphaned report after it.
 
-"Ghost", in this spec, means this and only this. It is unrelated to `convey`'s `ConveyWeight.Ghost`, a decorative tier of a four-level hierarchy. See Rules, "Destruction".
+"Ghost", in this spec, means this and only this. `convey`'s `ConveyWeight.Ghost` is only a deprecated alias for the `Supporting` emphasis level. See Rules, "Destruction".
 
 <a id="behavior.ghost-window"></a>
 ### behavior.ghost-window: the residue's lifetime scales with what was destroyed
@@ -1137,50 +1137,31 @@ Old references to the clause that now answers them. The old spec is `27339e6:doc
 
 # Citations found in the downstream repositories
 
-Every `Law n`, `Part N` and `§N.M` reference found in `convey`, `convey-web` and this repository's own sources and docs on 2026-12-02, with the clause each should cite. **The owners of those repositories should re-point these.** A citation to the current framework by section ("`CONVEYANCE-FRAMEWORK.md` §11") is valid only when it means Act emphasis; those are listed as already correct.
+Every `Law n`, `Part N` and `§N.M` reference found in `convey` (`main`), `convey-web` (`main`) and this repository's sources on 2026-12-03, with the clause each should cite. **The owners of those repositories should re-point these.** A citation to the current framework by section ("`CONVEYANCE-FRAMEWORK.md` §11") is valid only when it means Act emphasis.
 
 ### `convey`
 
 | File | Cites | Should cite |
 |---|---|---|
-| `AGENTS.md`, `LIBRARY.md` | Law 2, Law 4, "Part IV", §4.2, §6.3, Part XI, §11.7, Part XII, §12.5 | [`continuity.antecedent`](#continuity.antecedent), [`employment.four-jobs`](#employment.four-jobs), [`employment.jobs`](#employment.jobs), [`text.act-decoration`](#text.act-decoration), [`practice.decay`](#practice.decay), [`design.premise`](#design.premise), [`design.cross-block`](#design.cross-block), [`body.premise`](#body.premise), [`body.scroll-entrance`](#body.scroll-entrance). Both also say "11 ConveyJobs"; there are twelve ([`employment.jobs`](#employment.jobs)). |
-| `ConveyEmployment.kt` | "Part IV (Channel Economy)" for the jobs; "Law 4" with the quoted rule | [`employment.jobs`](#employment.jobs), [`employment.four-jobs`](#employment.four-jobs). Also carries `ambientBudget`, [retired](#employment.ambient-budget). |
-| `ConveyPractice.kt` | §6.3 | [`practice.decay`](#practice.decay), [`practice.thresholds`](#practice.thresholds) |
+| `AGENTS.md`, `LIBRARY.md` | §6.3 (practice decay); Law 2 (`ConveyEnter`) | [`practice.decay`](#practice.decay); [`continuity.antecedent`](#continuity.antecedent) |
 | `foundation/ConveyEnter.kt` | Law 2 | [`continuity.antecedent`](#continuity.antecedent) |
-| `foundation/ConveyOffer.kt` | Law 4, "the act's owed fourth job" | [`employment.four-jobs`](#employment.four-jobs). Law 4 owes no particular job; Interrupt is one of twelve ([`employment.four-jobs`](#employment.four-jobs), Reconciliation). |
-| `foundation/ConveyDecoration.kt` | Part IV §4.2 | [`text.act-decoration`](#text.act-decoration) |
-| `foundation/ConveyCard.kt` | "channel table (Part IV)", elevation | [`channels.elevation-reversibility`](#channels.elevation-reversibility) |
-| `foundation/ConveyDesign.kt`, `ConveyDesignSolverTest.kt` | Part XI; §11.2 to §11.7; §4.2 | [`design.premise`](#design.premise) through [`design.cross-block`](#design.cross-block); [`text.act-decoration`](#text.act-decoration) |
-| `foundation/ConveyBody.kt`, `dev-app/.../Dev.kt` | Part XI, Part XII; §12.2 to §12.5; §4.2 | [`body.classification`](#body.classification), [`body.emotive-motion`](#body.emotive-motion), [`body.fluid-weight`](#body.fluid-weight), [`body.scroll-entrance`](#body.scroll-entrance); [`text.animation-offered`](#text.animation-offered) |
-| `foundation/ConveyScrollParallax.kt` | §12.5 | [`body.scroll-entrance`](#body.scroll-entrance) |
-| `ConveyWeight.kt` and docs | four tiers, `maxPrimary` | [`emphasis.ladder`](#emphasis.ladder), [`emphasis.no-quota`](#emphasis.no-quota); naming per [`COMPATIBILITY.md`](COMPATIBILITY.md#weight-and-actemphasis) |
+| `foundation/ConveyOffer.kt` | Law 4, "the act's owed fourth job" | [`employment.four-jobs`](#employment.four-jobs). Law 4 owes no particular job; Interrupt is one of twelve ([`employment.jobs`](#employment.jobs)). |
+| `foundation/ConveyNotice.kt`, `ConveyTabs.kt`, `ConveyTell.kt` | "the Law 4 jobs" | [`employment.jobs`](#employment.jobs) |
+| `foundation/ConveyCard.kt` | "the channel table (Part IV of the framework spec)", elevation | [`channels.elevation-reversibility`](#channels.elevation-reversibility) |
+| `ConveyDesignSolverTest.kt` | §11.7 | [`design.cross-block`](#design.cross-block) |
+| `dev-app/.../Dev.kt` | "ConveyBody (Part XII)" | [`body.premise`](#body.premise) |
 
 ### `convey-web`
 
-| File | Cites | Should cite |
-|---|---|---|
-| `AGENTS.md`, `README.md` | Law 2, Law 4, Part IV, XI, XII; §4.2, §6.3, §11.7, §12.5 | as for `convey`. Its "`CONVEYANCE-FRAMEWORK.md` §11 and Appendix B" is **valid**: it means Act emphasis ([`emphasis.ladder`](#emphasis.ladder)). |
-| `src/weight.ts` | "`CONVEYANCE-FRAMEWORK.md` §11, Act emphasis" | valid; add [`emphasis.hero-of-the-hill`](#emphasis.hero-of-the-hill) |
-| `src/employment.ts` | "Channel Economy", Law 4, Part IV | [`employment.jobs`](#employment.jobs), [`employment.four-jobs`](#employment.four-jobs); carries [retired](#employment.ambient-budget) `ambientBudget` |
-| `src/enter.ts` | Law 2 | [`continuity.antecedent`](#continuity.antecedent) |
-| `src/offer.ts` | Law 4, "owed fourth job" | [`employment.four-jobs`](#employment.four-jobs) |
-| `src/practice.ts` | §6.3 | [`practice.decay`](#practice.decay), [`practice.thresholds`](#practice.thresholds) |
-| `src/decoration.ts` | Part IV §4.2 | [`text.act-decoration`](#text.act-decoration) |
-| `src/components/card.ts` | Part IV, elevation | [`channels.elevation-reversibility`](#channels.elevation-reversibility) |
-| `src/components/design.ts` | Part XI; §11.2 to §11.7; §4.2 | [`design.premise`](#design.premise) through [`design.cross-block`](#design.cross-block); [`text.act-decoration`](#text.act-decoration) |
-| `src/kinetic/body.ts` | Part XI, XII; §12.2 to §12.5; §4.2 | [`body.classification`](#body.classification) through [`body.scroll-entrance`](#body.scroll-entrance); [`text.animation-offered`](#text.animation-offered) |
-| `src/scroll-parallax.ts` | §12.5 | [`body.scroll-entrance`](#body.scroll-entrance) |
-| `dist/*.d.ts` | all of the above | generated from the sources; regenerate, do not edit |
+No retired numbering. `src/weight.ts` and `AGENTS.md` cite "`CONVEYANCE-FRAMEWORK.md` §11" for Act emphasis, which is valid. `src/components/design.ts` and `src/kinetic/body.ts` name Parts XI and XII only to say they were renamed to `design.*` and `body.*`.
 
 ### This repository
 
 | File | Cites | Should cite |
 |---|---|---|
-| `conveyance-core/.../ActState.kt` | Law 1 | [`one-element.identity`](#one-element.identity), [`act.states`](#act.states) |
-| `conveyance-core/.../Gate.kt:29` | "framework spec, §6.2" | [`access.semantic-layer`](#access.semantic-layer). Section 6 of the *current* framework is Continuity, so this citation points at the wrong text. |
-| `conveyance-compose/.../Offer.kt` | Law 1; Law 4 ("the one Law 4 already requires of any element that can start something") | [`one-element.identity`](#one-element.identity); [`employment.four-jobs`](#employment.four-jobs). The second claim is wrong: Law 4 requires four jobs of any kind, not Interrupt. |
-| `conveyance-compose/.../Places.kt`, `PlacesTest.kt` | Law 2 | [`continuity.antecedent`](#continuity.antecedent) |
-| `conveyance-demo/.../Gallery.kt` | "the Prediction Test" | [`test.prediction`](#test.prediction) |
+| `conveyance-core/.../ActState.kt:6` | Law 1 | [`one-element.identity`](#one-element.identity), [`act.states`](#act.states) |
+| `conveyance-core/.../Gate.kt:46` | "framework spec, §6.2" | [`access.semantic-layer`](#access.semantic-layer). Section 6 of the *current* framework is Continuity, so this citation points at the wrong text. |
+| `conveyance-compose/.../PlacesTest.kt:225` | Law 2 | [`continuity.antecedent`](#continuity.antecedent) |
 
 
 ---
@@ -1191,8 +1172,6 @@ For convenience; each is a retired clause with live enforcement elsewhere.
 
 | Retired clause | Where it lives on |
 |---|---|
-| [`employment.ambient-budget`](#employment.ambient-budget) | `convey` and `convey-web` (`ambientBudget = 3`) |
-| [`emphasis.no-quota`](#emphasis.no-quota) / [`conscience.primary-contention`](#conscience.primary-contention) | `convey` `ConveyWeight` (`maxPrimary = 3`); `convey` docs (`LIBRARY.md`, `AGENTS.md`) still describe four tiers and the quota |
 | [`channels.hue-rank`](#channels.hue-rank) | Anywhere hue is wired to priority |
 | [`behavior.tell-budget`](#behavior.tell-budget) | Any per-surface Tell cap |
 | [`grammar.no-local-timing`](#grammar.no-local-timing) (universal form) | `convey` and `convey-web` expose duration scales and free-string motion meanings, which is allowed for non-consequence motion and is a breach for consequence motion |

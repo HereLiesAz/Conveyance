@@ -40,25 +40,22 @@ A library conforms to a profile by meeting that profile's `canon-normative` clau
 
 ## Weight and ActEmphasis
 
-Three names for related things have been used across the repositories, and two of them are the same idea.
+Two ideas share the name "weight" across the repositories.
 
 | Where | Name | What it is |
 |---|---|---|
 | This SDK | `Weight` (`Light`, `Medium`, `Heavy`) | Inertia: how heavy an element's motion feels. **Derived** from consequence class, scope and reversibility, never chosen. |
 | This SDK | `ActEmphasis` (`Heroic`, `Primary`, `Secondary`, `Tertiary`, `Supporting`) | The functional hierarchy of Acts on a screen. **Declared**, default `Supporting`; at most one visible `Heroic`, resolved by demoting every contender one rung. |
-| `convey` (Kotlin) | `ConveyWeight` (`Hero`, `Primary`, `Secondary`, `Ghost`) | A four-tier visual hierarchy with a quota on `Primary` (`maxPrimary`, default 3). This is canon's emphasis under another name, from before the five-level ladder, and it carries the retired quota. |
-| `convey-web` | `weight` (`heroic`, `primary`, `secondary`, `tertiary`, `supporting`) | Canon's `ActEmphasis`, spelled "weight", with the same ladder and demotion and no quota. It matches canon in behavior and differs in name. |
+| `convey` (Kotlin) | `ConveyWeight` (`Heroic`, `Primary`, `Secondary`, `Tertiary`, `Supporting`) | Canon's `ActEmphasis` under another name: the same ladder, demotion and declared/resolved split (`declaredWeight`/`resolvedWeight`), no quota. `Hero` and `Ghost` survive only as deprecated aliases for `Heroic` and `Supporting`, and `maxPrimaryWeight` only on a deprecated `ConveySystem` overload that ignores it. |
+| `convey-web` | `weight` (`heroic`, `primary`, `secondary`, `tertiary`, `supporting`) | The same, spelled in lower case, with `declaredWeight`/`resolvedWeight`. |
 
-In canon, "weight" means inertia only, and the Act hierarchy is emphasis ([`weight.inertia`](SPEC-CLAUSES.md#weight.inertia), [`emphasis.ladder`](SPEC-CLAUSES.md#emphasis.ladder)). Reading `convey`'s code, the closest translation is:
+In canon, "weight" means inertia only, and the Act hierarchy is emphasis ([`weight.inertia`](SPEC-CLAUSES.md#weight.inertia), [`emphasis.ladder`](SPEC-CLAUSES.md#emphasis.ladder)). The three emphasis implementations differ in how a contested `Heroic` is reported, not in how it resolves:
 
-| `ConveyWeight` | `ActEmphasis` | Where it is not exact |
+| | Who counts | How a contest is reported |
 |---|---|---|
-| `Hero` | `Heroic` | `ConveyWeight` reports a second Hero as a violation; canon demotes. |
-| `Primary` | `Primary` | `ConveyWeight` caps Primary at `maxPrimary`; canon has no quota ([`emphasis.no-quota`](SPEC-CLAUSES.md#emphasis.no-quota)). |
-| `Secondary` | `Secondary` | |
-| `Ghost` | `Supporting` | `Ghost` here has nothing to do with the destruction residue canon also calls a Ghost. |
-
-`convey`'s hierarchy is being moved onto `ActEmphasis` naming. As of this writing `ConveyWeight.kt` in `convey` still has the four-tier enum and `maxPrimary`, so the table above describes what is there today; when it changes, `convey`'s own `LIBRARY.md` is the authority and this section should be updated with it.
+| This SDK | Visible Acts in an `AuditFrame`, by Act rather than by element | A `HeroOfTheHill` `Warning` from `Conscience.audit`; nothing throws. |
+| `convey` | Elements placed on screen with a non-empty area, per `ConveySystem` | Once per contest, after it outlasts `ConveyWeightRegistry.SETTLE_MILLIS`, through `ConveySystem(onViolation = ...)` or the platform log. It throws `ConveyViolationException` only under `ConveySystem(strict = true)`. |
+| `convey-web` | Every registered element, per `<convey-system>` | A thrown `ConveyViolationError` at registration while `enforce` is on (the default); none when it is off. |
 
 ## The demo, and why it is pinned to tags
 
