@@ -442,7 +442,7 @@ private fun Detail(subject: SubjectId, state: GalleryState, scope: CoroutineScop
             modifier = Modifier.fillMaxWidth().height(96.dp).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ReturnControl(shot, leave, recede)
+            ReturnControl(shot, leave)
             Spacer(Modifier.weight(1f))
             if (held) HolderFace(shot, state, heroWorking) else PeopleRow(state, hand, recede)
             Spacer(Modifier.width(12.dp))
@@ -479,9 +479,11 @@ private fun Modifier.recede(amount: State<Float>): Modifier = graphicsLayer {
 }
 
 @Composable
-private fun ReturnControl(shot: Shot, leave: () -> Unit, recede: State<Float>) {
+private fun ReturnControl(shot: Shot, leave: () -> Unit) {
     // Revealing the roll the person came from. Android's Back reaches the same place through
-    // Places; this is the exit a hand can find where there is no system Back.
+    // Places; this is the exit a hand can find where there is no system Back. It does not recede
+    // while the hero works: shrunk by recede's 8 percent its 48dp target fell to 44dp, under the
+    // thumb-sized minimum (DemoAudit, `every act is offered by something a thumb can hit`).
     val back = Act.reveal(
         id = "return.${shot.subject.value}",
         target = roll,
@@ -490,7 +492,7 @@ private fun ReturnControl(shot: Shot, leave: () -> Unit, recede: State<Float>) {
         leave()
         Outcome.Done
     }
-    Offer(back, modifier = Modifier.recede(recede)) {
+    Offer(back) {
         Tile(this, surface = Color.Transparent) {
             val stroke = 3.dp.toPx()
             val tip = Offset(size.width * 0.25f, size.height / 2f)

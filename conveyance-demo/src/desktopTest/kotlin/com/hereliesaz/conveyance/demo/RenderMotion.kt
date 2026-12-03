@@ -52,7 +52,7 @@ class RenderMotion {
         val scene = ImageComposeScene(width = width, height = height, density = Density(density)) {
             Gallery(initial = initial, registry = registry)
         }
-        val camera = Camera(scene, registry)
+        val camera = Camera(scene, registry, width, height)
         val captured = mutableListOf<BufferedImage>()
         try {
             var nanos = 0L
@@ -73,16 +73,31 @@ class RenderMotion {
     }
 
     /** A hand over the running application, which can only touch things that are actually there. */
-    private class Camera(val scene: ImageComposeScene, val registry: ElementRegistry) {
+    private class Camera(
+        val scene: ImageComposeScene,
+        val registry: ElementRegistry,
+        val sceneWidth: Int,
+        val sceneHeight: Int,
+    ) {
 
         fun tap(x: Float, y: Float) {
             scene.sendPointerEvent(PointerEventType.Press, Offset(x, y))
             scene.sendPointerEvent(PointerEventType.Release, Offset(x, y))
         }
 
+        /**
+         * The middle of the part of [id] that is on screen. A row of the roll can run past the
+         * bottom of the frame, and its own centre is then a point no finger can reach: tapping
+         * there touches nothing (CI run 47030613305, `returning`, on photo.3).
+         */
         fun centre(id: ElementId): Offset {
             val where = assertNotNull(registry.bounds(id), "Nothing at $id.")
-            return Offset(where.center.x, where.center.y)
+            val left = maxOf(where.left, 0f)
+            val top = maxOf(where.top, 0f)
+            val right = minOf(where.right, sceneWidth.toFloat())
+            val bottom = minOf(where.bottom, sceneHeight.toFloat())
+            assertTrue(right > left && bottom > top, "$id is entirely off screen at $where.")
+            return Offset((left + right) / 2f, (top + bottom) / 2f)
         }
 
         /** Touch a named element where it currently is, and say so if it is not on screen. */
@@ -192,9 +207,7 @@ class RenderMotion {
     @Test
     fun `returning`() = film("07-return", frames = 70) { frame ->
         if (frame == 6) touch(SubjectId("photo.3"))
-        // Frame 30 was before the place had finished growing out of the roll, so its return Offer
-        // was not yet placed and the registry had nothing at its id (CI run 47025704956). 38 is
-        // the frame `entering and returning` already returns on.
+        // The same timing as `entering and returning`, which returns on frame 38.
         if (frame == 38) touch(ElementId("act:return.photo.3"))
     }
 
