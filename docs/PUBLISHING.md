@@ -33,17 +33,17 @@ The GitHub Packages repository is `https://maven.pkg.github.com/HereLiesAz/Conve
 `version.properties` is the one place a version lives:
 
 ~~~text
-version=0.5.3
+version=0.5.4
 ~~~
 
 The root build reads it for every published module. `conveyance-demo-android` takes its `versionName` from the same value and packs `major.minor.patch` into `versionCode` as `major * 10000 + minor * 100 + patch`. `-PpublicationVersion=` overrides it for one publish run. Nothing rewrites the file: a release is a commit that changes that line, so the number is a decision a person made.
 
-A release tag is exactly the version, with no prefix: `0.5.3`. CI refuses a tag that does not match `version.properties`, and so does the publish workflow.
+A release tag is exactly the version, with no prefix: `0.5.4`. CI refuses a tag that does not match `version.properties`, and so does the publish workflow.
 
 ## Making a release
 
 1. Change `version=` in `version.properties` and merge it to `main`.
-2. Tag that commit with the same value, for example `git tag 0.5.3 && git push origin 0.5.3`. JitPack builds on first request for the tag.
+2. Tag that commit with the same value, for example `git tag 0.5.4 && git push origin 0.5.4`. JitPack builds on first request for the tag.
 3. The CI run for the tag runs the tests, checks the tag against `version.properties`, and, when the demo builds, attaches `conveyance-demo-<version>-debug.apk` to the GitHub release for that tag, creating the release if there is none. Tags are never moved and there is no rolling "latest" release.
 4. To publish to GitHub Packages as well, run `Publish multiplatform libraries` from the tag. Leave `version` empty to publish the file's value. A published Maven version is not to be overwritten; if an upload was bad, publish a new number.
 
