@@ -1,3 +1,6 @@
+// Renaming this file would rename its JVM facade class, which is public binary API.
+@file:Suppress("MatchingDeclarationName")
+
 package com.hereliesaz.conveyance.compose
 
 import androidx.compose.runtime.Composable
@@ -43,7 +46,10 @@ class FormState internal constructor(private val form: Form, private val filledS
     val percentComplete: Float get() = form.percentComplete(filled)
     val isComplete: Boolean get() = form.isComplete(filled)
 
-    /** Call this reactively off the field's own current value -- see this class's own KDoc for why a one-shot call is unsafe across recovery. */
+    /**
+     * Call this reactively off the field's own current value -- see this class's own KDoc for why a
+     * one-shot call is unsafe across recovery.
+     */
     fun mark(field: ElementId, hasValue: Boolean = true) {
         filledState.value = if (hasValue) filledState.value + field else filledState.value - field
     }

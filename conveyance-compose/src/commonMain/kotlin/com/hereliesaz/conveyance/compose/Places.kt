@@ -1,3 +1,6 @@
+// Renaming this file would rename its JVM facade class, which is public binary API.
+@file:Suppress("MatchingDeclarationName")
+
 package com.hereliesaz.conveyance.compose
 
 import androidx.compose.animation.core.Animatable
@@ -163,7 +166,9 @@ class PlacesState internal constructor(root: Place, private val scope: Coroutine
             val cutShort = extent.value < 1f
             receding = stack.removeAt(stack.lastIndex)
             if (!cutShort) extent.snapTo(1f)
-            if (reduced) extent.snapTo(0f) else extent.animateTo(0f, Motion.spec(weight))
+            // Zero launch velocity: Back stops the growth, it does not let its momentum carry the
+            // place a little further first.
+            if (reduced) extent.snapTo(0f) else extent.animateTo(0f, Motion.spec(weight), initialVelocity = 0f)
             receding = null
             extent.snapTo(1f)
             true

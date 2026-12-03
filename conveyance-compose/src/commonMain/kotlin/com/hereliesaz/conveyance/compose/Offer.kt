@@ -120,6 +120,7 @@ class ActScope internal constructor(
  * grammar's business. What is absent here is as deliberate as what is present.
  */
 @Composable
+@Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod") // The Act's five states read best in one place.
 fun Offer(
     act: Act,
     modifier: Modifier = Modifier,

@@ -10,7 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -35,39 +35,55 @@ import com.hereliesaz.conveyance.Weight
  */
 @Composable
 fun Modifier.yielding(extent: Float?, weight: Weight): Modifier {
-    val scale by yieldingScale(extent, weight)
+    val scale = yieldingScale(extent, weight)
+    // Read in the draw phase, so a pulse re-layers the element without recomposing it every frame.
     return graphicsLayer {
-        scaleY = scale
+        scaleY = scale.value
     }
 }
 
-/** The compression [yielding] applies, as state, so that what it does over time can be read directly. */
+/**
+ * The compression [yielding] applies, as state, so that what it does over time can be read directly.
+ *
+ * The easing carries changes of mode and extent. The rhythm of work with no known end is read
+ * straight from its own transition rather than chased by a spring retargeted on every frame, and
+ * the easing only holds it back at the moment work begins.
+ */
 @Composable
 internal fun yieldingScale(extent: Float?, weight: Weight): State<Float> {
     val reduced = LocalReducedMotion.current
     val compressed = 0.94f
-    val target = if (extent != null) {
-        compressed + (1f - compressed) * extent.coerceIn(0f, 1f)
-    } else if (reduced) {
-        compressed
-    } else {
-        // Work with no known end deforms rhythmically rather than proportionally: an element that
-        // sat at a fixed compression would read as broken rather than busy.
-        val pulse = rememberInfiniteTransition(label = "yield")
-        val value by pulse.animateFloat(
-            initialValue = 1f,
-            targetValue = compressed,
-            animationSpec = infiniteRepeatable(tween(620), RepeatMode.Reverse),
-            label = "yield.pulse",
-        )
-        value
+    val steady = when {
+        extent != null -> compressed + (1f - compressed) * extent.coerceIn(0f, 1f)
+        reduced -> compressed
+        else -> 1f
     }
-    return animateFloatAsState(
-        targetValue = target,
+    val eased = animateFloatAsState(
+        targetValue = steady,
         animationSpec = conveyedSpec(weight),
         label = "yield.scale",
     )
+    // Work with no known end deforms rhythmically rather than proportionally: an element that
+    // sat at a fixed compression would read as broken rather than busy.
+    val pulse = if (extent == null && !reduced) {
+        rememberInfiniteTransition(label = "yield").animateFloat(
+            initialValue = 1f,
+            targetValue = compressed,
+            animationSpec = infiniteRepeatable(tween(PULSE_MILLIS), RepeatMode.Reverse),
+            label = "yield.pulse",
+        )
+    } else {
+        null
+    }
+    return remember(eased, pulse) {
+        derivedStateOf {
+            val beat = pulse?.value
+            if (beat == null) eased.value else minOf(eased.value, beat)
+        }
+    }
 }
+
+private const val PULSE_MILLIS = 620
 
 /**
  * The Tell: an unpractised element performs a half-rep of its own interaction, once.
@@ -83,8 +99,9 @@ internal fun yieldingScale(extent: Float?, weight: Weight): State<Float> {
  */
 @Composable
 fun Modifier.tell(owed: Boolean, weight: Weight): Modifier {
-    val nudge by tellProgress(owed, weight)
+    val progress = tellProgress(owed, weight)
     return graphicsLayer {
+        val nudge = progress.value
         // A half-rep, not a performance: a fraction of the displacement the real gesture would make.
         translationY = nudge * 6f
         scaleX = 1f + nudge * 0.02f

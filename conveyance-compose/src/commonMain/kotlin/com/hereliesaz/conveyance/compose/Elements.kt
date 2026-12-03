@@ -157,6 +157,7 @@ class ElementRegistry {
         return below?.placement?.bounds
     }
 
+    @Suppress("LongParameterList") // Placement and surface size are measured together and arrive together.
     internal fun place(
         id: ElementId,
         owner: Any,
@@ -179,6 +180,7 @@ class ElementRegistry {
      * Updated rather than forgotten and re-registered: a tenant that is removed loses its placement,
      * and a placement is only rewritten by a layout pass that a plain recomposition never triggers.
      */
+    @Suppress("LongParameterList") // One tenant's whole claim, rewritten as one step so it is never half-updated.
     internal fun update(
         id: ElementId,
         owner: Any,
@@ -399,6 +401,7 @@ fun Modifier.element(
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
+@Suppress("LongParameterList") // The registration an element makes in one call; splitting it would split the claim.
 internal fun Modifier.registered(
     id: ElementId,
     token: (@Composable () -> Unit)?,

@@ -1,3 +1,6 @@
+// The file holds the spoken layer: the vocabulary object and the semantics receiver that uses it.
+@file:Suppress("MatchingDeclarationName")
+
 package com.hereliesaz.conveyance.compose
 
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -23,6 +26,8 @@ import com.hereliesaz.conveyance.Refusal
  */
 internal object ConveySpeech {
 
+    private const val PERCENT = 100
+
     /** Said on an element an Escort has just carried the person to. */
     const val ESCORTED = "Needed to continue"
 
@@ -47,7 +52,7 @@ internal object ConveySpeech {
         ActState.Ready -> "Ready"
         is ActState.Blocked -> "Unavailable, needs ${state.gate.id}"
         is ActState.Yielding -> state.extent
-            ?.let { "Working, ${(it * 100).toInt()} percent" }
+            ?.let { "Working, ${(it * PERCENT).toInt()} percent" }
             ?: "Working"
         ActState.Settled -> "Done"
         is ActState.Refused -> "Failed, ${refusal(state.refusal)}" +
@@ -81,6 +86,7 @@ internal object ConveySpeech {
  * screen reader that spoke every resting state on every recomposition would be noise, and one that
  * stayed silent about a refusal would leave the person believing nothing happened.
  */
+@Suppress("LongParameterList") // Five distinct facts the semantics say; the one caller passes them all by name.
 internal fun SemanticsPropertyReceiver.conveyed(
     act: Act,
     state: ActState,

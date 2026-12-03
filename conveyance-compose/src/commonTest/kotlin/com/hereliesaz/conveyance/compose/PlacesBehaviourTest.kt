@@ -160,16 +160,31 @@ class PlacesBehaviourTest {
         assertTrue(mid > 0f && mid < 0.5f, "Precondition: still growing after 100 ms ($mid).")
 
         runOnUiThread { handle.run { handle.state().back(Weight.Heavy) } }
+        mainClock.advanceTimeBy(16)
+        waitForIdle()
+        assertNotNull(handle.state().receding, "Back waited for the growth to finish instead of cutting it short.")
+
+        // Only frames drawn while the place is leaving count. Once it has left, the host resets the
+        // extent to 1 for the next Enter, which is a reset and not growth.
         var peak = mid
-        repeat(40) {
+        var last = mid
+        var leavingFrames = 0
+        repeat(300) {
+            if (handle.state().receding == null) return@repeat
+            val extent = handle.state().extent.value
+            peak = maxOf(peak, extent)
+            last = extent
+            leavingFrames++
             mainClock.advanceTimeBy(16)
             waitForIdle()
-            peak = maxOf(peak, handle.state().extent.value)
         }
+        assertNull(handle.state().receding, "The return never finished.")
+        assertTrue(leavingFrames > 5, "Precondition: the return was observed ($leavingFrames frames).")
         assertTrue(
-            peak < 0.5f,
-            "The growth carried on toward full size after Back was pressed (peak $peak, was $mid).",
+            peak <= mid,
+            "The place grew after Back was pressed (peak $peak, was $mid): the growth did not stop.",
         )
+        assertTrue(last < mid, "The place never shrank from where it had got to ($last, was $mid).")
 
         settle()
         assertEquals(1, handle.state().depth)
@@ -182,7 +197,11 @@ class PlacesBehaviourTest {
     fun `under reduced motion a place appears and leaves at once`() = runComposeUiTest {
         val handle = Handle()
         val registry = host(handle, reduced = true) { place ->
-            if (place.isRoot) Box(Modifier.size(80.dp).element(card)) else Box(Modifier.fillMaxSize().element(ElementId("inside")))
+            if (place.isRoot) {
+                Box(Modifier.size(80.dp).element(card))
+            } else {
+                Box(Modifier.fillMaxSize().element(ElementId("inside")))
+            }
         }
         mainClock.autoAdvance = false
         waitForIdle()

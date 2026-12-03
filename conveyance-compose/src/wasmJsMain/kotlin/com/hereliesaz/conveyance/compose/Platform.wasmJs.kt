@@ -3,7 +3,10 @@ package com.hereliesaz.conveyance.compose
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 
-@JsFun("() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches")
+@JsFun(
+    """() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches""",
+)
 private external fun browserPrefersReducedMotion(): Boolean
 
 @Composable

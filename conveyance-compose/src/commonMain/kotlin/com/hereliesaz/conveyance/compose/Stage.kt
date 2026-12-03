@@ -47,6 +47,7 @@ class Stage internal constructor() {
      * air is flown to truthfully (`grammar.truthful-retarget`). [to] is where it lands if the
      * element has gone.
      */
+    @Suppress("LongParameterList") // A flight is these six facts; only the last has a default.
     internal fun launch(
         signature: Signature,
         from: Rect,

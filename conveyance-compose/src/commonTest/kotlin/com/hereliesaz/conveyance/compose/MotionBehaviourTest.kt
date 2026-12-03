@@ -34,9 +34,11 @@ class MotionBehaviourTest {
 
     @Test
     fun `a tell performs once and returns to rest`() = runComposeUiTest {
+        // Stopped before composing: under auto-advance the clock may run the whole half-rep during
+        // setup, and the loop below would then be watching an element that had already finished.
+        mainClock.autoAdvance = false
         lateinit var progress: State<Float>
         setContent { progress = tellProgress(owed = true, weight = Weight.Light) }
-        mainClock.autoAdvance = false
         waitForIdle()
 
         var peak = 0f
@@ -56,6 +58,7 @@ class MotionBehaviourTest {
 
     @Test
     fun `a tell that is not owed, or is reduced, never moves`() = runComposeUiTest {
+        mainClock.autoAdvance = false
         lateinit var notOwed: State<Float>
         lateinit var reduced: State<Float>
         setContent {
@@ -64,7 +67,6 @@ class MotionBehaviourTest {
                 reduced = tellProgress(owed = true, weight = Weight.Light)
             }
         }
-        mainClock.autoAdvance = false
         waitForIdle()
 
         repeat(40) {
@@ -77,6 +79,9 @@ class MotionBehaviourTest {
 
     @Test
     fun `work with no known end pulses normally and holds still when motion is reduced`() = runComposeUiTest {
+        // Stopped before composing: the test harness cancels an infinite animation that starts while
+        // the clock is auto-advancing, so a pulse started any later than this would never run.
+        mainClock.autoAdvance = false
         lateinit var normal: State<Float>
         lateinit var still: State<Float>
         setContent {
@@ -85,7 +90,6 @@ class MotionBehaviourTest {
                 still = yieldingScale(extent = null, weight = Weight.Medium)
             }
         }
-        mainClock.autoAdvance = false
         waitForIdle()
 
         val normalSeen = mutableListOf<Float>()
@@ -98,8 +102,9 @@ class MotionBehaviourTest {
         }
 
         assertTrue(
-            normalSeen.max() - normalSeen.min() > 0.02f,
-            "Control: ordinary work should visibly pulse, or this test proves nothing.",
+            normalSeen.max() - normalSeen.min() > 0.05f,
+            "Control: ordinary work should pulse across most of its 0.06 travel, or this test proves nothing " +
+                "(saw ${normalSeen.min()}..${normalSeen.max()}).",
         )
         assertTrue(
             stillSeen.max() - stillSeen.min() < 0.005f,

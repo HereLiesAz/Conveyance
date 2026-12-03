@@ -1,3 +1,6 @@
+// Renaming this file would rename its JVM facade class, which is public binary API.
+@file:Suppress("MatchingDeclarationName")
+
 package com.hereliesaz.conveyance.compose
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -78,6 +81,7 @@ internal fun <T> Slot<T>.subject(key: (T) -> SubjectId): SubjectId = when (this)
  * should remove it from the list as part of performing, before it settles.
  */
 @Composable
+@Suppress("LongParameterList") // Each parameter is a distinct fact about the list; callers name them all.
 fun <T> Collection(
     items: List<T>,
     creator: Act,
