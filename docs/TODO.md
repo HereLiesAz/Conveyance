@@ -111,11 +111,11 @@ These are claims the documents used to make that the code does not back. They ar
 
 - [ ] A declared job is credited without evidence. Verify declared `Progress`, `Confirm` and `Interrupt` against the rendered element, or flag them as unverified in the finding.
 - [ ] Conscience is never run by the build. It now emits proven Errors as well as Warnings, and `Conscience.blocks()` says whether any Error exists; decide whether a product or this build should fail on it and wire it (see [Framework §12](CONVEYANCE-FRAMEWORK.md#12-conscience-is-a-design-critic-with-runtime-evidence)).
-- [ ] Accessibility semantics are not emitted by the Compose binding, and `reducedMotion` is not read from the operating system. See [`access.semantic-layer`](SPEC-CLAUSES.md#access.semantic-layer).
+- [ ] Accessibility in the Compose binding is partial. `Speech.kt` derives the words, and `Offer` and `Form` emit semantics from them; platform reduced motion is read on Android, JS and wasm (desktop has no such setting to read). See [`access.semantic-layer`](SPEC-CLAUSES.md#access.semantic-layer).
 - [ ] `Channel` is a fixed enum with no override hook, and nothing audits channel use; Rules "Visual channels" is guidance, not enforcement.
 - [ ] The downstream libraries still cite the 2026-09-02 spec by Law, Part and section number and still enforce retired clauses (`ambientBudget`, Primary quota). The citation list is in [Clauses](SPEC-CLAUSES.md#citations-found-in-the-downstream-repositories).
 - [ ] The `:conveyance-demo*` build is opt-in (`-Pconveyance.includeDemo=true`) and its CI job is non-blocking. The demo is pinned to released tags of the five composable-set libraries and `convey`, none of which has been shown to compile against this repository's HEAD. Make the job blocking once one has. See [Compatibility](COMPATIBILITY.md).
-- [ ] The Compose binding's `Residue` still sizes its window with the deprecated weight overload, so every destruction there gets the `Heavy` window (30 s) whatever its scope. It needs the destroying act, to call `Reversal.windowMillis(act)`.
+- [x] The Compose binding's `Residue` sized its window with the deprecated weight overload, so every destruction there got the `Heavy` window (30 s) whatever its scope. `Ghosts.leave` now takes the destroying act and calls `Reversal.windowMillis(act)`.
 - [ ] No Gradle task, workflow or baseline has been run against these build changes (detekt over `src/commonMain`, `dokkaGenerate`, the CI jobs). The first run is the verification.
 
 ## After this pass

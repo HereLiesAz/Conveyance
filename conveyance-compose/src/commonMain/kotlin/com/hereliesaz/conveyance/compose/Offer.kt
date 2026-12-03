@@ -101,7 +101,8 @@ class ActScope internal constructor(
  *
  * The control renders whichever of the five states the act is currently in, in one place, as one
  * element. Engaging a blocked act does not refuse in place and does not do nothing: it escorts, so
- * the person ends up at the thing they were missing rather than in front of a rule.
+ * the person ends up at the thing they were missing rather than in front of a rule: the gate is
+ * brought into view, emphasised and given focus ([ElementRegistry.escortTo]).
  *
  * The element is also described to the platform's accessibility services, from the act and never
  * from text the application wrote: a button whose action says what it does, whose state says where
@@ -350,7 +351,9 @@ private const val LEAN_REACH = 26f
 /**
  * Resist toward the gate, then settle: the refusal's half of an escort.
  *
- * [from] is the element the act was offered at, which is not always the act's own address.
+ * [from] is the element the act was offered at, which is not always the act's own address. When
+ * either end is not composed there is no direction to lean in, so this does nothing; the escort
+ * that follows records the missing gate ([ElementRegistry.missedEscorts]) for Conscience.
  */
 internal suspend fun ElementRegistry.lean(
     resist: Animatable<Offset, *>,

@@ -145,9 +145,10 @@ The binding can therefore:
 1. respond at the point of contact;
 2. route through prerequisite Gates;
 3. bring the useful resolver into view;
-4. articulate it.
+4. articulate it;
+5. give it focus: its first focusable descendant (the field or button that resolves the Gate), or the element itself when it holds nothing focusable. An element adds no tab stop of its own; it can take focus only for an escort, until focus leaves it.
 
-That is the Escort.
+That is the Escort. When nothing is composed at the Gate's address there is nothing to carry the person to; the address is recorded in `ElementRegistry.missedEscorts`, and the audit frame carries it to Conscience as a dead end.
 
 The important semantic distinction is that Gates are **resolvable** blockers. An unavailable fact with no action behind it should not be modelled as a fake Gate with a fake destination.
 
@@ -346,13 +347,13 @@ What exists:
 
 - `Offer` is a button. Its action label comes from the verb and its subject ("Send invoice.41"), its state description from the state ("Ready", "Unavailable, needs recipient chosen", "Working", "Done", "Failed, could not be reached, can try again").
 - Results, refusals, and the in-flight state are live regions, so a screen reader announces them. A resting state is not announced.
-- An element an Escort has just reached says so ("Needed to continue").
+- An element an Escort has just reached says so ("Needed to continue"), and receives focus.
 - A residue is a focusable button that restores its Subject, announced when it appears.
 - A form exposes its completion as a progress value.
 - System Back is wired to the place stack on Android.
 - Reduced motion is read from the platform.
 
-What does not exist, stated plainly: focus does not move to an escorted element or onto a morphed place; a second Escort to the same element is not re-announced; there are no haptics; the spoken words are generated from identifiers, so they are only as readable as the ids you choose; no screen reader has been run against any of it.
+What does not exist, stated plainly: focus does not move onto a morphed place; an element focused only for an escort (one with nothing focusable inside it) is a plain focus target with no semantics of its own, so what a screen reader hears there is the element's own semantics; a second Escort to the same element is not re-announced; there are no haptics; the spoken words are generated from identifiers, so they are only as readable as the ids you choose; no screen reader has been run against any of it.
 
 ---
 
