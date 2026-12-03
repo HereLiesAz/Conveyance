@@ -1,6 +1,6 @@
 # conveyance-core
 
-Kotlin Multiplatform, common code only: no UI toolkit, no platform API, no runtime dependency. It compiles for Android, desktop JVM, JS and wasmJs. This module is the semantic model that a rendered interface agrees with.
+Kotlin Multiplatform, common code only: no UI toolkit, no platform API, no runtime dependency. It compiles for Android, desktop JVM, JS, wasmJs and iOS (`iosArm64`, `iosSimulatorArm64`; built only on a macOS host, so the GitHub Packages release runs on macOS and the JitPack build, on Linux, carries no iOS klibs). This module is the semantic model that a rendered interface agrees with.
 
 If you want Compose components, see [`conveyance-compose`](../conveyance-compose/README.md). If you want the philosophy, read the [manifesto](../README.md). The [framework spec](../docs/CONVEYANCE-FRAMEWORK.md) explains how the SDK translates that philosophy into code.
 
