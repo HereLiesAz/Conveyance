@@ -14,7 +14,6 @@ The classification (generative, invariant, binding, accidental) is explained in 
 | `conveyance-core/.../Act.kt:18-19` | factories take "exactly what its verb needs and nothing else" | `Act.send` takes eight parameters. | "Acts are made through verb factories; each takes what its verb needs." |
 | `conveyance-core/.../ActState.kt:18` | "Never renders as reduced opacity." | A binding choice stated as a law. Framework §7 forbids a disabled look in the reference binding, which another binding may handle differently. | "The reference binding does not render it with reduced opacity." |
 | `conveyance-core/.../Weight.kt:11` | "Weight is derived, never chosen." | A binding choice (no styling parameter is exposed here). | "Weight is derived in the reference binding and is not exposed as a styling parameter." |
-| `conveyance-compose/.../Collection.kt:157` | "every channel already carries an assigned meaning" | `Channel.kt` now says its meanings are reference semantics, so this contradicts it. See [`channels.global-assignment`](SPEC-CLAUSES.md#channels.global-assignment). | "Geometry only. Nothing here spends a colour." |
 
 ## Retired numbering in KDoc
 
@@ -22,14 +21,8 @@ Cite clause ids from [Clauses](SPEC-CLAUSES.md), not Law numbers.
 
 | Where | Cites | Clause |
 |---|---|---|
-| `ActState.kt:6`, `Offer.kt:40`, `Offer.kt:80` | Law 1 | [`one-element.identity`](SPEC-CLAUSES.md#one-element.identity) |
-| `Places.kt:35`, `Places.kt:172`, `PlacesTest.kt:225` | Law 2 | [`continuity.antecedent`](SPEC-CLAUSES.md#continuity.antecedent) |
-| `Offer.kt:63` | "the one Law 4 already requires of any element that can start something" | Wrong as well as retired: no rule requires `Job.Interrupt` of an element that starts something. State only that `Job.Interrupt` names stopping an act's own in-flight work. |
-
-## Behavior
-
-- `conveyance-compose/.../Ghosts.kt:31`: `Residue.windowMillis` calls the deprecated `Reversal.windowMillis(weight)`. Every destruction is `Heavy`, so every residue gets the 30 s window whatever its scope, and an irreversible destruction is not distinguished. `Residue` needs the destroying act (or its scope and inverse) and should call `Reversal.windowMillis(act)`. The core side is done.
-- `conveyance-compose/build.gradle.kts:42-45`: the `androidMain` dependency on `androidx.compose.material3` has no import in any Kotlin source (searched `conveyance-compose/src`). Remove it with the `androidx-material3` and `androidxMaterial3` entries in `gradle/libs.versions.toml`, which nothing else uses.
+| `ActState.kt:6` | Law 1 | [`one-element.identity`](SPEC-CLAUSES.md#one-element.identity) |
+| `PlacesTest.kt:225` | Law 2 | [`continuity.antecedent`](SPEC-CLAUSES.md#continuity.antecedent) |
 
 ## Build
 
