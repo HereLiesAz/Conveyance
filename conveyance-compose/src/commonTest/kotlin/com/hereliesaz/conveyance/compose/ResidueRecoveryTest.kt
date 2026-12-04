@@ -83,6 +83,68 @@ class ResidueRecoveryTest {
     }
 
     @Test
+    fun `a blocked recovery skips a prerequisite that is itself blocked`() = runComposeUiTest {
+        val registry = ElementRegistry()
+        val ghosts = Ghosts()
+        val items = mutableStateOf(listOf(doc))
+        val account = ElementId("account")
+        val signedIn = mutableStateOf(false)
+        val signIn = Act.alter("account.signIn", SubjectId("account"), "session", account) {
+            signedIn.value = true
+            Outcome.Done
+        }
+        val choose = Act.alter(
+            id = "folder.choose",
+            subject = SubjectId("folder"),
+            property = "folder",
+            target = folder,
+            requires = listOf(Gate("signed in", livesAt = account) { signedIn.value }),
+        )
+        val restore = Act.create(
+            "doc.restore",
+            doc,
+            into = list,
+            requires = listOf(Gate("folder.chosen", livesAt = folder) { false }),
+        )
+        val delete = Act.destroy("doc.delete", doc, target = list, inverse = restore)
+
+        setContent {
+            CompositionLocalProvider(
+                LocalElements provides registry,
+                LocalPractice provides Practice(),
+                LocalGhosts provides ghosts,
+            ) {
+                Column {
+                    Offer(choose, element = folder) { Box(Modifier.size(40.dp)) }
+                    Offer(signIn, element = account) { Box(Modifier.size(40.dp)) }
+                    Collection(
+                        items = items.value,
+                        creator = create,
+                        key = { it },
+                        modifier = Modifier.size(400.dp),
+                        creatorContent = { Box(Modifier.size(48.dp)) },
+                        item = { Box(Modifier.width(200.dp).height(40.dp)) },
+                    )
+                }
+            }
+        }
+        waitForIdle()
+        runOnUiThread { ghosts.leave(delete, at = list) }
+        items.value = emptyList()
+        waitForIdle()
+
+        onNode(hasContentDescription(doc.value)).performClick()
+        waitForIdle()
+
+        assertEquals(
+            account,
+            registry.articulating,
+            "A restore whose prerequisite is itself blocked must carry the person to the one that can be done.",
+        )
+        assertTrue(ghosts.holds(doc))
+    }
+
+    @Test
     fun `the window does not close under a restore in progress`() = runComposeUiTest {
         val registry = ElementRegistry()
         val ghosts = Ghosts()

@@ -30,6 +30,8 @@ import androidx.compose.ui.semantics.stateDescription
 import com.hereliesaz.conveyance.Act
 import com.hereliesaz.conveyance.ActState
 import com.hereliesaz.conveyance.ElementId
+import com.hereliesaz.conveyance.Route
+import com.hereliesaz.conveyance.Step
 import com.hereliesaz.conveyance.SubjectId
 import com.hereliesaz.conveyance.Weight
 import kotlinx.coroutines.launch
@@ -178,7 +180,8 @@ fun <T> Collection(
 /**
  * Engage [residue]'s restoring act and finish what its outcome asks for.
  *
- * Settled releases the residue. Blocked escorts to the gate standing in the way (`behavior.escort`),
+ * Settled releases the residue. Blocked escorts along the restore's [Route] (`behavior.escort`), as
+ * [Offer] does: to the first prerequisite that can be done now, skipping any that is itself blocked,
  * so a restore that cannot happen yet carries the person to what it needs instead of being dropped.
  * Refused leaves the residue in place. The window is held open while the act runs
  * ([Ghosts.isRestoring]).
@@ -193,7 +196,13 @@ internal suspend fun recover(
     try {
         when (val outcome = residue.inverse.engage { phase(it) }) {
             ActState.Settled -> ghosts.release(residue.subject)
-            is ActState.Blocked -> registry.escortTo(outcome.gate.livesAt)
+            is ActState.Blocked -> registry.escortTo(
+                when (val step = Route.from(residue.inverse, registry::offering)) {
+                    is Step.Do -> step.opens.livesAt
+                    is Step.Stranded -> step.gate.livesAt
+                    Step.Ready -> outcome.gate.livesAt
+                },
+            )
             else -> Unit
         }
     } finally {
