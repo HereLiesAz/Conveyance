@@ -12,7 +12,7 @@ Three modules are published, all under group `com.hereliesaz.conveyance` in the 
 | `conveyance-compose` | Compose Multiplatform | Android, desktop JVM, JS, wasmJs |
 | `conveyance-auditor` | Plain JVM | JVM |
 
-`conveyance-demo` and `conveyance-demo-android` are applications that show the framework. They are not published and are not part of the default build ([Compatibility](COMPATIBILITY.md#the-demo-and-why-it-is-pinned-to-tags)).
+`conveyance-demo` and `conveyance-demo-android` are applications that show the framework. They are not published and are not part of the default build ([Compatibility](COMPATIBILITY.md#the-demos)).
 
 Every publication carries the same POM metadata, supplied once by the root `build.gradle.kts`: `url`, `licenses` (Apache License 2.0, matching the [`LICENSE`](../LICENSE) file), `developers` and `scm`, plus each module's own `name` and `description`.
 
