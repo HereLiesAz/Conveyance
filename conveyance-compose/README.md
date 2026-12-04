@@ -68,6 +68,8 @@ Behaviour the binding guarantees around that lifecycle:
 - **Interruption is reported.** `ActScope.interrupt()` cancels the running work and the element shows `Refused(Interrupted)`.
 - **The registry sees the Act on screen now.** Callers rebuild Acts as their state changes; the registry, the audit frame and the emphasis resolver follow the latest one.
 - **A destruction leaves its own residue** when it settles. An Act declared with `destroyIrreversibly` leaves none, because there is nothing to restore.
+- **Restoring a residue is an Act like any other.** A restore that is blocked escorts to its Gate; one that is refused leaves the residue to try again; and the residue's window does not close while a restore the person started is still running.
+- **The offered element is credited with what its scope makes it do.** Every state reaches the control through one `ActScope`, so an `Offer`'s element reports, shows progress and confirms by construction; with the Invite and Identify the registry derives, that is five jobs, and a bare `Offer` is not an idle worker. Interrupt is not credited, because nothing proves the control offers it.
 - **Polling is for Gates only.** An Act with no Gates never polls. Gates read on a slow clock as well as when snapshot state changes, because a Gate condition is an unconstrained `() -> Boolean`; pass `pollGates = false` when every Gate reads snapshot state and nothing else.
 - **`tell` is performed once** when it becomes owed, then returns to rest.
 
@@ -289,7 +291,8 @@ The binding can use that relationship for Enter and Return without requiring the
 
 What the host guarantees:
 
-- **Every place keeps its state across its change of role.** The screen that was current becomes the one beneath, and returns to current on Back, without being rebuilt: each place is one keyed composition for as long as it is on the stack.
+- **Every place keeps its state across its change of role.** The screen that was current becomes the one beneath, and returns to current on Back, without being rebuilt: each place is one keyed composition for as long as it is one of the top two. A place deeper than that leaves composition and keeps its `rememberSaveable` state until the person returns to it (plain `remember` state is rebuilt, as it is for any screen that leaves composition).
+- **The host may sit anywhere.** Places and flights are positioned from root coordinates relative to their own host, so a `Places` or `ConveyanceHost` inside padding or a pane grows from, and flies to, where the elements actually are.
 - **A covered place claims nothing.** Elements of a place with another place on top of it are not visible to the registry, so they are not counted as reachable and a covered Heroic Act does not compete with the one on top.
 - **Entering a place already on the stack does nothing.**
 - **Back during Enter is honoured at once.** The growth stops where it is and the place shrinks from there, rather than finishing a journey the person abandoned.
@@ -324,7 +327,14 @@ The reduced register removes traversal and keeps meaning. Under reduced motion t
 
 Most jobs should be derived from behavior where the registry can see them.
 
-Use `Modifier.element(..., employment = ...)` for facts the framework genuinely cannot infer.
+Declare only the jobs the framework genuinely cannot infer, and let the registry add the ones it can (`foundation.derive`): Invite from offering an Act or holding its Gate, Locate from holding a Gate, Identify from a token, Receive from being an Act's target. Conscience counts the union against the four-job minimum.
+
+~~~kotlin
+// A gate's resolver: Invite and Locate are derived from the Gate living here.
+Modifier.element(recipientField, jobs = setOf(Job.Report, Job.Warn))
+~~~
+
+A derivable job listed in `jobs` credits nothing. `Employment.Working` still takes a full declaration of four, for an element whose jobs are all invisible to the graph.
 
 ~~~kotlin
 Modifier.element(
@@ -349,11 +359,12 @@ What exists:
 - Results, refusals, and the in-flight state are live regions, so a screen reader announces them. A resting state is not announced.
 - An element an Escort has just reached says so ("Needed to continue"), and receives focus.
 - A residue is a focusable button that restores its Subject, announced when it appears.
+- The words are a vocabulary the product can replace: `ConveyanceHost(words = ...)` takes a `ConveyanceWords`, whose `name(id)` turns the model's ids into names ("the March invoice" for `invoice.41`) and whose phrases can be overridden to speak another language.
 - A form exposes its completion as a progress value.
 - System Back is wired to the place stack on Android.
 - Reduced motion is read from the platform.
 
-What does not exist, stated plainly: focus does not move onto a morphed place; an element focused only for an escort (one with nothing focusable inside it) is a plain focus target with no semantics of its own, so what a screen reader hears there is the element's own semantics; a second Escort to the same element is not re-announced; there are no haptics; the spoken words are generated from identifiers, so they are only as readable as the ids you choose; no screen reader has been run against any of it.
+What does not exist, stated plainly: focus does not move onto a morphed place; an element focused only for an escort (one with nothing focusable inside it) is a plain focus target with no semantics of its own, so what a screen reader hears there is the element's own semantics; a second Escort to the same element is not re-announced; there are no haptics; by default the spoken words name things by their identifiers, so they are only as readable as the ids you choose until a `ConveyanceWords` names them; no screen reader has been run against any of it.
 
 ---
 

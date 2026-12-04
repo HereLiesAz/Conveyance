@@ -2,6 +2,7 @@ package com.hereliesaz.conveyance.compose
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -125,6 +126,53 @@ class PlacesTest {
         assertTrue(
             arrived.width > born.width * 3f,
             "Having arrived, the place should fill the window (${arrived.width}).",
+        )
+    }
+
+    /**
+     * Bounds are root coordinates, and a [Places] host need not sit at the root's origin. Placed
+     * without subtracting the host's own position, a place inside a padded host is born that far
+     * away from the card it grows out of.
+     */
+    @Test
+    fun `a place grows out of its element when the host is offset`() = runComposeUiTest {
+        val reach = Reach()
+        val registry = ElementRegistry()
+        setContent {
+            CompositionLocalProvider(
+                LocalElements provides registry,
+                LocalPractice provides Practice(),
+                LocalGhosts provides Ghosts(),
+            ) {
+                reach.scope = rememberCoroutineScope()
+                Box(Modifier.size(600.dp)) {
+                    Box(Modifier.padding(start = 150.dp, top = 120.dp).size(400.dp)) {
+                        Places(root = Place.root("home")) { place ->
+                            reach.places = LocalPlaces.current
+                            if (place.isRoot) {
+                                Box(Modifier.fillMaxSize()) {
+                                    Box(Modifier.align(Alignment.Center).size(80.dp).element(card))
+                                }
+                            } else {
+                                Box(Modifier.fillMaxSize().element(inside))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        mainClock.autoAdvance = false
+        waitForIdle()
+
+        val origin = registry.rect(card)
+        runOnUiThread { reach.run { reach.state().enter(detail, Weight.Heavy) } }
+        mainClock.advanceTimeBy(16)
+        waitForIdle()
+
+        val born = registry.rect(inside)
+        assertTrue(
+            born.center.distanceTo(origin.center) < origin.width,
+            "In an offset host the place was born away from the card (${born.center} vs ${origin.center}).",
         )
     }
 

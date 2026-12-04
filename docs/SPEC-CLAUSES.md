@@ -442,6 +442,8 @@ Nobody is choosing animations; they are choosing verbs. That is what keeps a gra
 
 Ordinary destruction requires an inverse. The framework will not ask "Are you sure?" on the developer's behalf: reversibility is the offered safety mechanism, so the cheap patronizing option is unavailable and the respectful one is the default path. The named opt-out is [`reversibility.irreversible-opt-out`](#reversibility.irreversible-opt-out).
 
+Whatever the verb, an inverse has to undo *this* Act, or the Act reads as reversible, and so lighter, than it is. The reference model checks it at construction for every verb that takes one: a creation's inverse destroys the same subject; a destruction's creates or alters the same subject; an alteration's alters the same subject and property; a send's acts on the same subject; a reveal's acts on the element it revealed.
+
 **Reconciliation:** the old spec said there is "no confirmation primitive" and that none "can" exist. What is true is narrower: the core offers no confirmation primitive, and `destroy` takes a required inverse. A product whose destruction has no inverse uses the named exception, and may then reach for whatever friction it judges honest; the framework does not forbid it, it just refuses to make it the default.
 
 <a id="reversibility.irreversible-opt-out"></a>

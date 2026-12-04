@@ -182,6 +182,8 @@ fun Offer(
     val places = LocalPlaces.current
     val reduced = LocalReducedMotion.current
     val suppressed = rememberEscortSuppressed(currentSuppression())
+    val words = LocalConveyanceWords.current
+    val speech = remember(words) { ConveySpeech(words) }
     val coroutineScope = rememberCoroutineScope()
 
     // The act as of the latest composition. Callers rebuild their acts as their own state changes,
@@ -304,12 +306,16 @@ fun Offer(
                 id = element,
                 token = { ActScope.pinned(act, ActState.Ready, emphasis = emphasis).content() },
                 employment = null,
-                derivedJobs = emptySet(),
+                // The scope hands the control every state of the act, so this element reports where
+                // the act is, shows its work and shows its result by construction
+                // (`one-element.identity`). Invite and Identify are derived by the registry from the
+                // offer and the token; Interrupt is credited only when the control can prove it.
+                derivedJobs = OfferJobs,
                 // This element says its own arrival, through the semantics just below.
                 announce = false,
             )
             .semantics(mergeDescendants = true) {
-                conveyed(act, state, arrived, announce) { scope.engage() }
+                conveyed(act, state, arrived, announce, speech) { scope.engage() }
             },
     ) {
         CompositionLocalProvider(LocalActLifecycle provides act.id) {
@@ -317,6 +323,19 @@ fun Offer(
         }
     }
 }
+
+/**
+ * The jobs an [Offer] does by construction, beyond the Invite and Identify the registry derives.
+ *
+ * Every state reaches the control through one [ActScope], so the offered element is where the act's
+ * state is reported, where its work is shown and where its result lands. Interrupt is not here:
+ * whether the control offers [ActScope.interrupt] is the control's choice, and nothing proves it.
+ */
+internal val OfferJobs: Set<com.hereliesaz.conveyance.Job> = setOf(
+    com.hereliesaz.conveyance.Job.Report,
+    com.hereliesaz.conveyance.Job.Progress,
+    com.hereliesaz.conveyance.Job.Confirm,
+)
 
 /** One engagement's bookkeeping, outside composition so that changing it never recomposes anything. */
 private class Run {

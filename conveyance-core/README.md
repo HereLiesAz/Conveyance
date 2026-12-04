@@ -31,7 +31,7 @@ An Act carries facts the framework can reason from:
 - target;
 - scope;
 - Gates;
-- inverse where one exists;
+- inverse where one exists, checked at construction to undo this Act (same subject, and for an alteration the same property; for a reveal, the same element);
 - functional emphasis.
 
 The framework derives:

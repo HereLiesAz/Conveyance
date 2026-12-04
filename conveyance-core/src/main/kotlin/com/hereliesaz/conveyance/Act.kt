@@ -109,7 +109,8 @@ class Act private constructor(
          *
          * Reveal is reversible without declaring anything ([Act.reversible]); [inverse] is for the
          * case where putting it away is itself an act the person can take, and the binding should
-         * offer it.
+         * offer it. It has to act where this one did ([target]): putting away something else is not
+         * an undo of this.
          */
         fun reveal(
             id: String,
@@ -118,10 +119,18 @@ class Act private constructor(
             emphasis: ActEmphasis = ActEmphasis.Supporting,
             inverse: Act? = null,
             perform: suspend () -> Outcome = { Outcome.Done },
-        ) = Act(
-            ActId(id), Consequence.Reveal(target), Scope.Detail, requires,
-            inverse = inverse, emphasis = emphasis, perform = perform,
-        )
+        ): Act {
+            if (inverse != null) {
+                require(inverse.consequence.target == target) {
+                    "The inverse of revealing $target must act on $target; " +
+                        "${inverse.id} acts on ${inverse.consequence.target}."
+                }
+            }
+            return Act(
+                ActId(id), Consequence.Reveal(target), Scope.Detail, requires,
+                inverse = inverse, emphasis = emphasis, perform = perform,
+            )
+        }
 
         /**
          * The person goes somewhere, and the place already knows the element that becomes it.
@@ -229,7 +238,13 @@ class Act private constructor(
             inverse = null, emphasis = emphasis, perform = perform,
         )
 
-        /** A subject changes in place. Only the changed property moves. */
+        /**
+         * A subject changes in place. Only the changed property moves.
+         *
+         * [inverse], when the change can be taken back, must be an [alter] of the same [subject]
+         * and [property]: changing something else is not an undo of this, and accepting it would
+         * make the act read as reversible, and so lighter, than it is.
+         */
         fun alter(
             id: String,
             subject: SubjectId,
@@ -240,12 +255,26 @@ class Act private constructor(
             inverse: Act? = null,
             emphasis: ActEmphasis = ActEmphasis.Supporting,
             perform: suspend () -> Outcome = { Outcome.Done },
-        ) = Act(
-            ActId(id), Consequence.Alter(subject, property, target), scope, requires,
-            inverse = inverse, emphasis = emphasis, perform = perform,
-        )
+        ): Act {
+            if (inverse != null) {
+                val undoes = inverse.consequence
+                require(undoes is Consequence.Alter && undoes.subject == subject && undoes.property == property) {
+                    "The inverse of altering $subject's $property must alter $subject's $property; " +
+                        "${inverse.id} is a ${inverse.verb} of ${subjectOf(undoes) ?: "nothing"}."
+                }
+            }
+            return Act(
+                ActId(id), Consequence.Alter(subject, property, target), scope, requires,
+                inverse = inverse, emphasis = emphasis, perform = perform,
+            )
+        }
 
-        /** A subject leaves the person's control, toward something they can see. */
+        /**
+         * A subject leaves the person's control, toward something they can see.
+         *
+         * [inverse], when the send can be recalled, must act on the same [subject]: recalling
+         * something else is not an undo of this.
+         */
         fun send(
             id: String,
             subject: SubjectId,
@@ -255,10 +284,18 @@ class Act private constructor(
             emphasis: ActEmphasis = ActEmphasis.Supporting,
             inverse: Act? = null,
             perform: suspend () -> Outcome = { Outcome.Done },
-        ) = Act(
-            ActId(id), Consequence.Send(subject, to), scope, requires,
-            inverse = inverse, emphasis = emphasis, perform = perform,
-        )
+        ): Act {
+            if (inverse != null) {
+                require(subjectOf(inverse.consequence) == subject) {
+                    "The inverse of sending $subject must act on $subject; " +
+                        "${inverse.id} acts on ${subjectOf(inverse.consequence) ?: "nothing"}."
+                }
+            }
+            return Act(
+                ActId(id), Consequence.Send(subject, to), scope, requires,
+                inverse = inverse, emphasis = emphasis, perform = perform,
+            )
+        }
 
         /** The subject a consequence is about, where it names one. */
         private fun subjectOf(consequence: Consequence): SubjectId? = when (consequence) {

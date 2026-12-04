@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -55,6 +56,8 @@ import kotlin.coroutines.cancellation.CancellationException
  *
  * The stack is saved with the rest of the instance state, so a recreated activity or a restored tab
  * returns to the same place. Only the places themselves are saved, not an animation in progress.
+ * [Places] composes only the top two places; each deeper place keeps its `rememberSaveable` state
+ * while it is not composed, and gets it back on return.
  */
 @Stable
 class PlacesState internal constructor(root: Place, private val scope: CoroutineScope) {
@@ -237,6 +240,18 @@ fun Places(
     SideEffect { places.reduced = reduced }
     var window by remember { mutableStateOf(Rect.Zero) }
 
+    // Only the top two places are composed. Every place deeper in the stack keeps its saved state
+    // here while it is not, so returning through a stack three or more deep finds each place as it
+    // was left rather than rebuilt; a place's saved state is dropped once it leaves the stack.
+    val held = rememberSaveableStateHolder()
+    val onStack = places.stack.mapTo(mutableSetOf()) { it.id.value }
+    val remembered = remember { mutableSetOf<String>() }
+    SideEffect {
+        (remembered - onStack).forEach(held::removeState)
+        remembered.retainAll(onStack)
+        remembered.addAll(onStack)
+    }
+
     PlatformBackHandler(enabled = places.depth > 1) {
         scope.launch { places.back() }
     }
@@ -272,7 +287,9 @@ fun Places(
                         ),
                     )
                     layout(placeable.width, placeable.height) {
-                        placeable.place(left.toInt(), top.toInt())
+                        // Bounds are measured in root coordinates, and this box may not sit at the
+                        // root's origin: place relative to the box itself.
+                        placeable.place((left - window.left).toInt(), (top - window.top).toInt())
                     }
                 }
             }
@@ -287,7 +304,9 @@ fun Places(
                 key(place.id) {
                     val covering = place.id == moving.id
                     CompositionLocalProvider(LocalOccluded provides !covering) {
-                        Box(if (covering) motion else Modifier.fillMaxSize()) { content(place) }
+                        Box(if (covering) motion else Modifier.fillMaxSize()) {
+                            held.SaveableStateProvider(place.id.value) { content(place) }
+                        }
                     }
                 }
             }
