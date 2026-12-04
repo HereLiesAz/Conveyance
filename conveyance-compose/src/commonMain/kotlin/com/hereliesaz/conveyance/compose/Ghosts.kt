@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.hereliesaz.conveyance.Act
 import com.hereliesaz.conveyance.Consequence
@@ -14,6 +15,7 @@ import com.hereliesaz.conveyance.Reversal
 import com.hereliesaz.conveyance.SubjectId
 import com.hereliesaz.conveyance.Weight
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 /**
  * What a destroyed subject leaves behind, in the place it was.
@@ -53,6 +55,7 @@ data class Residue(
 class Ghosts {
 
     private val held = mutableStateMapOf<SubjectId, Residue>()
+    private val restoring = mutableStateMapOf<SubjectId, Unit>()
     private var serials = 0L
 
     val all: List<Residue> get() = held.values.toList()
@@ -115,6 +118,20 @@ class Ghosts {
     internal fun expire(residue: Residue) {
         if (held[residue.subject]?.serial == residue.serial) held.remove(residue.subject)
     }
+
+    /**
+     * Whether the act restoring [subject] is running now.
+     *
+     * The window does not close under a restore in progress ([ResidueExpiry] waits for it): a
+     * person who reached the residue in time is not refused because the work took a moment, and a
+     * restore that is then refused still leaves something to try again.
+     */
+    fun isRestoring(subject: SubjectId): Boolean = restoring.containsKey(subject)
+
+    /** Mark the act restoring [subject] as running, or as finished. [Collection] calls this around a recovery. */
+    internal fun restoring(subject: SubjectId, running: Boolean) {
+        if (running) restoring[subject] = Unit else restoring.remove(subject)
+    }
 }
 
 /** What a composition outside any host reads; [currentGhosts] swaps it for its own. */
@@ -136,7 +153,8 @@ internal fun currentGhosts(): Ghosts = hostedOrOwn(LocalGhosts.current, Unhosted
  *
  * Each residue gets one timer, keyed by its [Residue.serial], so a subject destroyed, recovered and
  * destroyed again is given a full new window rather than inheriting what was left of the old one.
- * [ConveyanceHost] composes this; a composition that provides its own [Ghosts] without a host
+ * A window that runs out while the residue is being restored closes only once the restore has
+ * finished (see [Ghosts.isRestoring]). [ConveyanceHost] composes this; a composition that provides its own [Ghosts] without a host
  * composes it too, or its residues never expire.
  */
 @Composable
@@ -145,6 +163,8 @@ internal fun ResidueExpiry(ghosts: Ghosts) {
         key(residue.subject, residue.serial) {
             LaunchedEffect(Unit) {
                 delay(residue.windowMillis)
+                // A restore the person started inside the window finishes before the window shuts.
+                snapshotFlow { ghosts.isRestoring(residue.subject) }.first { !it }
                 ghosts.expire(residue)
             }
         }

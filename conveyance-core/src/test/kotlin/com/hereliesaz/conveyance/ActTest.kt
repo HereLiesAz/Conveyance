@@ -200,6 +200,48 @@ class ActTest {
     }
 
     @Test
+    fun `an alteration is undone only by altering the same property of the same subject`() {
+        val unarchive = Act.alter("invoice.unarchive", invoice, "archived", target = list)
+        val archive = Act.alter("invoice.archive", invoice, "archived", target = list, inverse = unarchive)
+        assertTrue(archive.reversible)
+        assertFailsWith<IllegalArgumentException> {
+            Act.alter("invoice.rename", invoice, "title", target = list, inverse = unarchive)
+        }
+        val otherSubject = Act.alter("other.unarchive", SubjectId("invoice.99"), "archived", target = list)
+        assertFailsWith<IllegalArgumentException> {
+            Act.alter("invoice.archive", invoice, "archived", target = list, inverse = otherSubject)
+        }
+        val restore = Act.create("invoice.restore", invoice, into = list)
+        assertFailsWith<IllegalArgumentException> {
+            Act.alter("invoice.archive", invoice, "archived", target = list, inverse = restore)
+        }
+    }
+
+    @Test
+    fun `a send is recalled only by an act on the same subject`() {
+        val recall = Act.send("invoice.recall", invoice, list)
+        val send = Act.send("invoice.send", invoice, recipientAvatar, inverse = recall)
+        assertTrue(send.reversible)
+        val someoneElses = Act.send("other.recall", SubjectId("invoice.99"), list)
+        assertFailsWith<IllegalArgumentException> {
+            Act.send("invoice.send", invoice, recipientAvatar, inverse = someoneElses)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            Act.send("invoice.send", invoice, recipientAvatar, inverse = Act.reveal("details.show", list))
+        }
+    }
+
+    @Test
+    fun `a reveal is put away only by an act on what it revealed`() {
+        val details = ElementId("details")
+        val hide = Act.reveal("details.hide", details)
+        assertEquals(hide, Act.reveal("details.show", details, inverse = hide).inverse)
+        assertFailsWith<IllegalArgumentException> {
+            Act.reveal("details.show", details, inverse = Act.reveal("other.hide", ElementId("other")))
+        }
+    }
+
+    @Test
     fun `a creation can declare the destruction that takes it back`() {
         val remove = Act.destroyIrreversibly("invoice.remove", invoice, target = list)
         val create = Act.create("invoice.new", invoice, into = list, inverse = remove)

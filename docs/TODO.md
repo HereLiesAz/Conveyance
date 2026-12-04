@@ -109,13 +109,14 @@ The audit was done as one pass rather than another wholesale rewrite: search for
 
 These are claims the documents used to make that the code does not back. They are now stated honestly in the documents; each stays open until the code catches up.
 
+- [x] Declaring a job the graph derives is no longer required: `Modifier.element(id, jobs = ...)` takes only the jobs the framework cannot see, ignores derivable ones, and the registry adds the derived ones (`foundation.derive`). `Offer` is credited with Report, Progress and Confirm by construction.
 - [ ] A declared job is credited without evidence. Verify declared `Progress`, `Confirm` and `Interrupt` against the rendered element, or flag them as unverified in the finding.
 - [ ] Conscience gates no required build. Only `conveyance-demo`'s `DemoAudit` asserts no `Error` findings, in the opt-in, non-blocking demo job. Conscience emits proven Errors as well as Warnings, and `Conscience.blocks()` says whether any Error exists; decide whether a product or this build should fail on it and wire it (see [Framework §12](CONVEYANCE-FRAMEWORK.md#12-conscience-is-a-design-critic-with-runtime-evidence)).
 - [ ] Accessibility in the Compose binding is partial. `Speech.kt` derives the words; `Offer`, `Form`, the residue and escorted elements emit semantics; an Escort moves focus; platform reduced motion is read once per composition on Android, JS and wasm (not on desktop). Focus does not follow an entered place, and a new residue is not focused. See [`access.semantic-layer`](SPEC-CLAUSES.md#access.semantic-layer).
 - [ ] `Channel` is a fixed enum with no override hook, and nothing audits channel use; Rules "Visual channels" is guidance, not enforcement.
 - [ ] The downstream libraries still cite the 2026-09-02 spec by Law, Part and section number and still enforce retired clauses (`ambientBudget`, Primary quota). The citation list is in [Clauses](SPEC-CLAUSES.md#citations-found-in-the-downstream-repositories).
 - [ ] The `:conveyance-demo*` build is opt-in (`-Pconveyance.includeDemo=true`) and its CI job is non-blocking. The demo no longer depends on the composable-set libraries or `convey`; it uses only `:conveyance-compose`. Make the job blocking once it has compiled and its `DemoAudit` tests have run on CI. See [Compatibility](COMPATIBILITY.md).
-- [ ] The Compose binding's `Residue` still sizes its window with the deprecated weight overload, so every destruction there gets the `Heavy` window (30 s) whatever its scope. It needs the destroying act, to call `Reversal.windowMillis(act)`.
+- [x] The Compose binding's `Residue` sizes its window from the destroying act (`Reversal.windowMillis(act)` in `Ghosts.leave`), so a residue's window follows its scope.
 - [ ] No Gradle task, workflow or baseline has been run against these build changes (detekt over `src/commonMain`, `dokkaGenerate`, the CI jobs). The first run is the verification.
 
 ## After this pass

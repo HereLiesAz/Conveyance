@@ -8,12 +8,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.key as composeKey
 import androidx.compose.ui.BiasAlignment
@@ -30,8 +32,11 @@ import androidx.compose.ui.semantics.stateDescription
 import com.hereliesaz.conveyance.Act
 import com.hereliesaz.conveyance.ActState
 import com.hereliesaz.conveyance.ElementId
+import com.hereliesaz.conveyance.Route
+import com.hereliesaz.conveyance.Step
 import com.hereliesaz.conveyance.SubjectId
 import com.hereliesaz.conveyance.Weight
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -91,7 +96,9 @@ fun <T> Collection(
     item: @Composable (T) -> Unit,
 ) {
     val ghosts = currentGhosts()
+    val registry = LocalElements.current
     val recovery = rememberCoroutineScope()
+    val suppressed = rememberEscortSuppressed(currentSuppression())
     val order = remember { mutableStateListOf<SubjectId>() }
     val slots = resolveSlots(items, key, ghosts, order)
 
@@ -144,12 +151,12 @@ fun <T> Collection(
                                 residue = residue,
                                 // The restoring act is engaged here, and the residue is released
                                 // only once it has settled: a recovery that is refused leaves the
-                                // residue where it was, so there is something to try again.
+                                // residue where it was, so there is something to try again. A
+                                // recovery that is blocked escorts to its gate, as any other
+                                // blocked act does, rather than doing nothing.
                                 onRecover = { phase ->
                                     recovery.launch {
-                                        val restoring = residue.inverse
-                                        val outcome = restoring.engage { phase(it) }
-                                        if (outcome is ActState.Settled) ghosts.release(residue.subject)
+                                        recover(residue, ghosts, registry, phase, suppressed)
                                     }
                                 },
                                 content = { likeness[slot.subject]?.let { item(it) } },
@@ -171,6 +178,47 @@ fun <T> Collection(
         ) {
             Offer(creator, content = creatorContent)
         }
+    }
+}
+
+/**
+ * Engage [residue]'s restoring act and finish what its outcome asks for.
+ *
+ * Settled releases the residue. Blocked escorts along the restore's [Route] (`behavior.escort`), as
+ * [Offer] does: to the first prerequisite that can be done now, skipping any that is itself blocked,
+ * so a restore that cannot happen yet carries the person to what it needs instead of being dropped.
+ * The escort waits while [suppressed] (`Modifier.suppressEscort`) holds, as [Offer]'s does.
+ * Refused leaves the residue in place. The window is held open while the act runs
+ * ([Ghosts.isRestoring]), not while an escort waits.
+ */
+internal suspend fun recover(
+    residue: Residue,
+    ghosts: Ghosts,
+    registry: ElementRegistry,
+    phase: (ActState) -> Unit,
+    suppressed: State<Boolean> = mutableStateOf(false),
+) {
+    ghosts.restoring(residue.subject, running = true)
+    val destination = try {
+        when (val outcome = residue.inverse.engage { phase(it) }) {
+            ActState.Settled -> {
+                ghosts.release(residue.subject)
+                null
+            }
+            is ActState.Blocked -> when (val step = Route.from(residue.inverse, registry::offering)) {
+                is Step.Do -> step.opens.livesAt
+                is Step.Stranded -> step.gate.livesAt
+                Step.Ready -> outcome.gate.livesAt
+            }
+            else -> null
+        }
+    } finally {
+        ghosts.restoring(residue.subject, running = false)
+    }
+    if (destination != null) {
+        // A gesture in progress (a sheet, a drag) holds the escort back, as it does for any offer.
+        snapshotFlow { suppressed.value }.first { !it }
+        registry.escortTo(destination)
     }
 }
 
@@ -206,7 +254,9 @@ private fun GhostSlot(
     )
     // Only while the restoring act runs: an indeterminate Yield pulses for as long as it is composed.
     val squeeze = if (working != null) Modifier.yielding(working.extent, residue.weight) else Modifier
-    val spoken = phase?.let { ConveySpeech.state(it) } ?: ConveySpeech.RECOVERABLE
+    val words = LocalConveyanceWords.current
+    val speech = remember(words) { ConveySpeech(words) }
+    val spoken = phase?.let { speech.state(it) } ?: speech.recoverable
     Box(Modifier.element(ghostElement(residue.subject))) {
         Box(
             modifier = squeeze
@@ -223,11 +273,11 @@ private fun GhostSlot(
             Modifier
                 .matchParentSize()
                 .semantics(mergeDescendants = true) {
-                    contentDescription = residue.subject.value
+                    contentDescription = speech.name(residue.subject)
                     stateDescription = spoken
                     liveRegion = LiveRegionMode.Polite
                 }
-                .clickable(onClickLabel = "Restore ${residue.subject.value}", role = Role.Button) {
+                .clickable(onClickLabel = speech.restore(residue.subject), role = Role.Button) {
                     if (phase !is ActState.Yielding) onRecover { phase = it }
                 },
         )
