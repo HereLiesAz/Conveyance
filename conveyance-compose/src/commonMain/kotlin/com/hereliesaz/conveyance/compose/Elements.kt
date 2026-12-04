@@ -76,6 +76,7 @@ class ElementRegistry {
         var employment: Employment? by mutableStateOf(null)
         var lifecycleAct: ActId? by mutableStateOf(null)
         var derivedJobs: Set<Job> by mutableStateOf(emptySet())
+        var declaredJobs: Set<Job> by mutableStateOf(emptySet())
         var occluded: Boolean by mutableStateOf(false)
         var tokened: Boolean by mutableStateOf(false)
         var token: (@Composable () -> Unit)? = null
@@ -216,8 +217,10 @@ class ElementRegistry {
         lifecycleAct: ActId?,
         derivedJobs: Set<Job>,
         occluded: Boolean,
+        declaredJobs: Set<Job> = emptySet(),
     ) {
         val tenant = claim(id, owner)
+        tenant.declaredJobs = declaredJobs
         tenant.token = token
         tenant.tokened = token != null
         tenant.employment = employment
@@ -276,7 +279,10 @@ class ElementRegistry {
             is Employment.Working -> addAll(declared.jobs)
             else -> Unit
         }
-        tenant?.let { addAll(it.derivedJobs) }
+        tenant?.let {
+            addAll(it.derivedJobs)
+            addAll(it.declaredJobs)
+        }
     }
 
     internal fun withdraw(id: ActId, owner: Any) {
@@ -471,6 +477,37 @@ fun Modifier.element(
 ): Modifier = registered(id, token, employment, derivedJobs = emptySet(), announce = true)
 
 /**
+ * Register this element at [id], declaring only the [jobs] the framework cannot see.
+ *
+ * [Employment.Working] asks for four jobs in one declaration, which would make a developer retype
+ * jobs the registry already derives (Invite from an offer or a gate, Locate from a gate, Identify
+ * from a token, Receive from being an Act's target) (`foundation.derive`). Declare the rest here
+ * instead; a derivable job listed in [jobs] is ignored, because only the graph may credit it: [ElementRegistry.jobsOf] adds them to the derived ones, and Conscience counts the
+ * union against [Employment.MINIMUM_JOBS], so an element that truly does four jobs passes and one
+ * that does not is reported, without anything being typed twice.
+ */
+@Composable
+fun Modifier.element(
+    id: ElementId,
+    jobs: Set<Job>,
+    token: (@Composable () -> Unit)? = null,
+): Modifier = registered(
+    id,
+    token,
+    employment = null,
+    derivedJobs = emptySet(),
+    announce = true,
+    declaredJobs = jobs - DerivedOnlyJobs,
+)
+
+/**
+ * The jobs only the live graph may credit: declaring one in [element]'s `jobs` credits nothing, the
+ * same rule convey applies (`foundation.derive`). Invite comes from offering an Act or holding its
+ * gate, Locate from holding a gate, Identify from a token, Receive from being an Act's target.
+ */
+internal val DerivedOnlyJobs: Set<Job> = setOf(Job.Invite, Job.Locate, Job.Identify, Job.Receive)
+
+/**
  * [element], with the jobs the caller can prove and the announcement the caller will make itself.
  *
  * [announce] false is for an element whose own semantics already speak for it (an [Offer]), so the
@@ -485,11 +522,13 @@ internal fun Modifier.registered(
     employment: Employment?,
     derivedJobs: Set<Job>,
     announce: Boolean,
+    declaredJobs: Set<Job> = emptySet(),
 ): Modifier {
     val registry = LocalElements.current
     val lifecycleAct = LocalActLifecycle.current
     val occluded = LocalOccluded.current
     val reduced = LocalReducedMotion.current
+    val words = LocalConveyanceWords.current
     val requester = remember(id) { BringIntoViewRequester() }
     val focus = remember(id) { EscortFocus() }
     val claim = remember(id) { Any() }
@@ -499,7 +538,7 @@ internal fun Modifier.registered(
     }
     // Everything that can change without the element changing address is written in place.
     SideEffect {
-        registry.update(id, claim, token, employment, lifecycleAct, derivedJobs, occluded)
+        registry.update(id, claim, token, employment, lifecycleAct, derivedJobs, occluded, declaredJobs)
     }
 
     val arriving = registry.articulating == id
@@ -538,7 +577,7 @@ internal fun Modifier.registered(
     return if (announce && arriving) {
         placed.semantics {
             liveRegion = LiveRegionMode.Polite
-            stateDescription = ConveySpeech.ESCORTED
+            stateDescription = words.escorted
         }
     } else {
         placed
