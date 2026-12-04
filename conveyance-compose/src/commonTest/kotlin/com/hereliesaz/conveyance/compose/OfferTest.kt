@@ -89,6 +89,32 @@ class OfferTest {
     }
 
     /**
+     * A resolver scrolled out of view is not a dead end: it is composed, and the escort can bring it
+     * into view. Only one the escort could not reach (absent, covered, or with no extent) is.
+     */
+    @Test
+    fun `a gate resolver scrolled out of view is not reported as a dead end`() = runComposeUiTest {
+        val registry = ElementRegistry()
+        val gate = Gate("recipient.chosen", livesAt = field) { false }
+        val send = Act.send("invoice.send", invoice, avatar, requires = listOf(gate))
+
+        setContent {
+            CompositionLocalProvider(LocalElements provides registry, LocalPractice provides Practice()) {
+                Column(Modifier.height(120.dp).verticalScroll(rememberScrollState())) {
+                    Offer(send) { Box(Modifier.size(40.dp)) }
+                    Spacer(Modifier.height(400.dp))
+                    Box(Modifier.size(40.dp).element(field))
+                }
+            }
+        }
+        waitForIdle()
+        assertFalse(registry.visible(field), "Precondition: the resolver starts below the fold.")
+
+        val deadEnds = Conscience.audit(registry.auditFrame("invoice")).filter { it.audit == Audit.DeadEnd }
+        assertTrue(deadEnds.isEmpty(), "A resolver the escort can scroll to was reported: $deadEnds")
+    }
+
+    /**
      * `behavior.escort` and `access.semantic-layer`: arriving at the gate means focus arrives too,
      * so a keyboard or screen-reader user is carried there and not only someone watching.
      *

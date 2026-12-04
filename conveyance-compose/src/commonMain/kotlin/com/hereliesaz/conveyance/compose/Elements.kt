@@ -377,6 +377,9 @@ class ElementRegistry {
                 jobs = jobsOf(id),
                 emphasis = act?.emphasis,
                 ambient = tenant.employment == Employment.Ambient,
+                // Clipped out of view but uncovered and with an extent: [escortTo] scrolls it in.
+                reachable = placement.visible ||
+                    (!tenant.occluded && !placement.bounds.isEmpty),
             )
         }
         return AuditFrame(

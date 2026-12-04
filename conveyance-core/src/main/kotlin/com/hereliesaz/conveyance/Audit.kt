@@ -83,6 +83,14 @@ data class AuditElement(
      * opts out of the four-job rule.
      */
     val ambient: Boolean = false,
+    /**
+     * Whether an escort could bring this element in front of the person: [visible], or composed
+     * where the binding can scroll it into view (below the fold of a scrolling container). Not an
+     * element that is covered, or that has no extent. Only the dead-end rule reads this: an element
+     * the escort can reach resolves a gate, while everything else that counts what is seen keeps
+     * reading [visible].
+     */
+    val reachable: Boolean = visible,
 ) {
     /** Whether this carries a cost a person cannot take back. */
     val staked: Boolean get() = act != null && !reversible

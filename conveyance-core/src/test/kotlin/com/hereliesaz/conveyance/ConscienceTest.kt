@@ -28,6 +28,7 @@ class ConscienceTest {
         emphasis: ActEmphasis? = null,
         visible: Boolean = true,
         lifecycleAct: ActId? = null,
+        reachable: Boolean = visible,
     ) = AuditElement(
         id = id,
         left = left,
@@ -40,6 +41,7 @@ class ConscienceTest {
         jobs = jobs,
         emphasis = emphasis,
         ambient = ambient,
+        reachable = reachable,
     )
 
     private val emptyCensus = Census(0, 0, 0, 0, 0, 0)
@@ -251,6 +253,21 @@ class ConscienceTest {
             gateAddresses = setOf(resolver),
         )
         assertEquals(1, Conscience.audit(frame).count { it.audit == Audit.DeadEnd })
+    }
+
+    @Test
+    fun `a resolver scrolled out of view is not a dead end`() {
+        val resolver = ElementId("recipient.field")
+        val frame = AuditFrame(
+            surface = "invoice",
+            census = emptyCensus,
+            elements = listOf(
+                auditElement(send),
+                auditElement(resolver, visible = false, reachable = true, top = 480f),
+            ),
+            gateAddresses = setOf(resolver),
+        )
+        assertEquals(0, Conscience.audit(frame).count { it.audit == Audit.DeadEnd })
     }
 
     @Test
