@@ -11,6 +11,8 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import com.hereliesaz.conveyance.ActId
 import com.hereliesaz.conveyance.Practice
 
@@ -46,6 +48,11 @@ fun ConveyanceHost(
      * the truth about it and the truth lives here.
      */
     registry: ElementRegistry? = null,
+    /**
+     * The words the accessibility layer speaks: how the model's ids are named, and the phrases for
+     * each state. Defaults to [ConveyanceWords.Default], English that names things by their ids.
+     */
+    words: ConveyanceWords = ConveyanceWords.Default,
     content: @Composable () -> Unit,
 ) {
     val elements = registry ?: remember { ElementRegistry() }
@@ -64,8 +71,14 @@ fun ConveyanceHost(
         LocalStage provides stage,
         LocalReducedMotion provides reduced,
         LocalSuppression provides suppression,
+        LocalConveyanceWords provides words,
     ) {
-        Box(modifier.fillMaxSize()) {
+        Box(
+            modifier
+                .fillMaxSize()
+                // Flights are measured in root coordinates; the host need not sit at the root's origin.
+                .onGloballyPositioned { stage.origin = it.positionInRoot() },
+        ) {
             content()
             stage.flights.forEach { flight ->
                 // Keyed by the flight, not by its slot: when one lands the others keep their own

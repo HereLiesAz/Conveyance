@@ -6,9 +6,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
@@ -35,6 +38,14 @@ class Stage internal constructor() {
 
     internal val flights = mutableStateListOf<Flight>()
     private var next = 0L
+
+    /**
+     * Where the layer flights are drawn in sits, in root coordinates.
+     *
+     * Every flight's endpoints are root coordinates, and the host that draws them may be offset
+     * (inside padding, a split pane, a window with chrome), so a flight is placed relative to this.
+     */
+    internal var origin: Offset by mutableStateOf(Offset.Zero)
 
     /**
      * Send something across the window, according to its verb.
@@ -112,7 +123,7 @@ internal fun FlightLayer(stage: Stage, flight: Flight) {
                     Constraints.fixed(width.toInt().coerceAtLeast(1), height.toInt().coerceAtLeast(1)),
                 )
                 layout(placeable.width, placeable.height) {
-                    placeable.place(left.toInt(), top.toInt())
+                    placeable.place((left - stage.origin.x).toInt(), (top - stage.origin.y).toInt())
                 }
             }
             .graphicsLayer { this.alpha = fade },

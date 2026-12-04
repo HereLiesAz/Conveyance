@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.SaverScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -117,6 +118,47 @@ class PlacesBehaviourTest {
         assertEquals(1, handle.state().depth)
         assertEquals(1, homeBuilt, "The screen that became current again was rebuilt.")
         assertEquals(1, detailBuilt, "The place the person left was rebuilt on its way out.")
+    }
+
+    /**
+     * Only the top two places are composed. A place deeper than that leaves composition while it is
+     * covered twice over, and must come back with its saved state, not rebuilt from nothing.
+     */
+    @Test
+    fun `a place three deep keeps its saved state until the person returns to it`() = runComposeUiTest {
+        val thumb = ElementId("thumb")
+        val first = Place.from("first", origin = card, subject = SubjectId("photo.1"))
+        val second = Place.from("second", origin = thumb, subject = SubjectId("photo.2"))
+        var builds = 0
+        var homeBuild = -1
+        val handle = Handle()
+        host(handle) { place ->
+            when (place.id.value) {
+                "home" -> {
+                    homeBuild = rememberSaveable { ++builds }
+                    Box(Modifier.fillMaxSize()) { Box(Modifier.size(80.dp).element(card)) }
+                }
+                "first" -> Box(Modifier.fillMaxSize()) { Box(Modifier.size(80.dp).element(thumb)) }
+                else -> Box(Modifier.fillMaxSize())
+            }
+        }
+        mainClock.autoAdvance = false
+        waitForIdle()
+        assertEquals(1, homeBuild)
+
+        runOnUiThread { handle.run { handle.state().enter(first, Weight.Heavy) } }
+        settle()
+        runOnUiThread { handle.run { handle.state().enter(second, Weight.Heavy) } }
+        settle()
+        assertEquals(3, handle.state().depth)
+
+        runOnUiThread { handle.run { handle.state().back(Weight.Heavy) } }
+        settle()
+        runOnUiThread { handle.run { handle.state().back(Weight.Heavy) } }
+        settle()
+
+        assertEquals(1, handle.state().depth)
+        assertEquals(1, homeBuild, "The root came back rebuilt: its saved state was lost below depth two.")
     }
 
     @Test
