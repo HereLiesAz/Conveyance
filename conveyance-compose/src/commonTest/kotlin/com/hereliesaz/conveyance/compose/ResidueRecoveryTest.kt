@@ -83,6 +83,58 @@ class ResidueRecoveryTest {
     }
 
     @Test
+    fun `a blocked recovery waits for a gesture in progress before it escorts`() = runComposeUiTest {
+        val registry = ElementRegistry()
+        val ghosts = Ghosts()
+        val items = mutableStateOf(listOf(doc))
+        val dragging = mutableStateOf(true)
+        val suppression = Suppression()
+        val restore = Act.create(
+            "doc.restore",
+            doc,
+            into = list,
+            requires = listOf(Gate("folder.chosen", livesAt = folder) { false }),
+        )
+        val delete = Act.destroy("doc.delete", doc, target = list, inverse = restore)
+
+        setContent {
+            CompositionLocalProvider(
+                LocalElements provides registry,
+                LocalPractice provides Practice(),
+                LocalGhosts provides ghosts,
+                LocalSuppression provides suppression,
+            ) {
+                Column {
+                    Box(Modifier.size(40.dp).element(folder))
+                    Box(Modifier.size(40.dp).suppressEscort(settleMs = 200L) { dragging.value })
+                    Collection(
+                        items = items.value,
+                        creator = create,
+                        key = { it },
+                        modifier = Modifier.size(400.dp),
+                        creatorContent = { Box(Modifier.size(48.dp)) },
+                        item = { Box(Modifier.width(200.dp).height(40.dp)) },
+                    )
+                }
+            }
+        }
+        waitForIdle()
+        runOnUiThread { ghosts.leave(delete, at = list) }
+        items.value = emptyList()
+        waitForIdle()
+
+        onNode(hasContentDescription(doc.value)).performClick()
+        mainClock.advanceTimeBy(100)
+        waitForIdle()
+        assertTrue(registry.articulating != folder, "An escort must not move the screen under a gesture in progress.")
+
+        dragging.value = false
+        mainClock.advanceTimeBy(1_000)
+        waitForIdle()
+        assertEquals(folder, registry.articulating, "Once the gesture settles, the escort goes ahead.")
+    }
+
+    @Test
     fun `a blocked recovery skips a prerequisite that is itself blocked`() = runComposeUiTest {
         val registry = ElementRegistry()
         val ghosts = Ghosts()
