@@ -32,7 +32,8 @@ An Act carries facts the framework can reason from:
 - scope;
 - Gates;
 - inverse where one exists;
-- functional emphasis.
+- functional emphasis;
+- `crossesNetwork`: whether the act is only complete once a remote party has it. Every factory takes it; `Act.send` defaults it to `true`, every other verb to `false`. A send to a local outbox declares `false`, a pin saved to a server declares `true`. A binding that holds an act while the connection is gone (convey-web's `<convey-tether>`) reads it. Since 0.5.6.
 
 The framework derives:
 

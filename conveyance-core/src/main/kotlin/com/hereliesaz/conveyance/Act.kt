@@ -29,6 +29,17 @@ class Act private constructor(
     val inverse: Act?,
     /** Semantic expressive importance. The binding decides how this token is rendered. */
     val emphasis: ActEmphasis,
+    /**
+     * Whether the act is only complete once a remote party has it.
+     *
+     * A fact about the world, like [inverse], not about appearance: a binding that holds an act
+     * while the connection is gone (convey-web's `<convey-tether>`) reads it, and refuses an act
+     * that does not cross. Every factory takes it; [send] defaults it to true, because a subject
+     * leaving the person's control toward someone else usually leaves the device too, and every
+     * other verb defaults it to false. Declare it where reality differs: a send to a local outbox
+     * does not cross, a pin saved to a server does.
+     */
+    val crossesNetwork: Boolean,
     private val perform: suspend () -> Outcome,
 ) {
     /** Which verb this act speaks. Derived; there is no routing decision to make. */
@@ -117,10 +128,11 @@ class Act private constructor(
             requires: List<Gate> = emptyList(),
             emphasis: ActEmphasis = ActEmphasis.Supporting,
             inverse: Act? = null,
+            crossesNetwork: Boolean = false,
             perform: suspend () -> Outcome = { Outcome.Done },
         ) = Act(
             ActId(id), Consequence.Reveal(target), Scope.Detail, requires,
-            inverse = inverse, emphasis = emphasis, perform = perform,
+            inverse = inverse, emphasis = emphasis, crossesNetwork = crossesNetwork, perform = perform,
         )
 
         /**
@@ -135,10 +147,11 @@ class Act private constructor(
             place: Place,
             requires: List<Gate> = emptyList(),
             emphasis: ActEmphasis = ActEmphasis.Supporting,
+            crossesNetwork: Boolean = false,
             perform: suspend () -> Outcome = { Outcome.Done },
         ) = Act(
             ActId(id), Consequence.Enter(place), Scope.Item, requires,
-            inverse = null, emphasis = emphasis, perform = perform,
+            inverse = null, emphasis = emphasis, crossesNetwork = crossesNetwork, perform = perform,
         )
 
         /**
@@ -155,6 +168,7 @@ class Act private constructor(
             requires: List<Gate> = emptyList(),
             emphasis: ActEmphasis = ActEmphasis.Supporting,
             inverse: Act? = null,
+            crossesNetwork: Boolean = false,
             perform: suspend () -> Outcome = { Outcome.Done },
         ): Act {
             if (inverse != null) {
@@ -166,7 +180,7 @@ class Act private constructor(
             }
             return Act(
                 ActId(id), Consequence.Create(subject, into), scope, requires,
-                inverse = inverse, emphasis = emphasis, perform = perform,
+                inverse = inverse, emphasis = emphasis, crossesNetwork = crossesNetwork, perform = perform,
             )
         }
 
@@ -191,6 +205,7 @@ class Act private constructor(
             scope: Scope = Scope.Item,
             requires: List<Gate> = emptyList(),
             emphasis: ActEmphasis = ActEmphasis.Supporting,
+            crossesNetwork: Boolean = false,
             perform: suspend () -> Outcome = { Outcome.Done },
         ): Act {
             val restores = inverse.consequence
@@ -204,7 +219,7 @@ class Act private constructor(
             }
             return Act(
                 ActId(id), Consequence.Destroy(subject, target), scope, requires,
-                inverse = inverse, emphasis = emphasis, perform = perform,
+                inverse = inverse, emphasis = emphasis, crossesNetwork = crossesNetwork, perform = perform,
             )
         }
 
@@ -223,10 +238,11 @@ class Act private constructor(
             scope: Scope = Scope.Item,
             requires: List<Gate> = emptyList(),
             emphasis: ActEmphasis = ActEmphasis.Supporting,
+            crossesNetwork: Boolean = false,
             perform: suspend () -> Outcome = { Outcome.Done },
         ) = Act(
             ActId(id), Consequence.Destroy(subject, target), scope, requires,
-            inverse = null, emphasis = emphasis, perform = perform,
+            inverse = null, emphasis = emphasis, crossesNetwork = crossesNetwork, perform = perform,
         )
 
         /** A subject changes in place. Only the changed property moves. */
@@ -239,10 +255,11 @@ class Act private constructor(
             requires: List<Gate> = emptyList(),
             inverse: Act? = null,
             emphasis: ActEmphasis = ActEmphasis.Supporting,
+            crossesNetwork: Boolean = false,
             perform: suspend () -> Outcome = { Outcome.Done },
         ) = Act(
             ActId(id), Consequence.Alter(subject, property, target), scope, requires,
-            inverse = inverse, emphasis = emphasis, perform = perform,
+            inverse = inverse, emphasis = emphasis, crossesNetwork = crossesNetwork, perform = perform,
         )
 
         /** A subject leaves the person's control, toward something they can see. */
@@ -254,10 +271,11 @@ class Act private constructor(
             requires: List<Gate> = emptyList(),
             emphasis: ActEmphasis = ActEmphasis.Supporting,
             inverse: Act? = null,
+            crossesNetwork: Boolean = true,
             perform: suspend () -> Outcome = { Outcome.Done },
         ) = Act(
             ActId(id), Consequence.Send(subject, to), scope, requires,
-            inverse = inverse, emphasis = emphasis, perform = perform,
+            inverse = inverse, emphasis = emphasis, crossesNetwork = crossesNetwork, perform = perform,
         )
 
         /** The subject a consequence is about, where it names one. */

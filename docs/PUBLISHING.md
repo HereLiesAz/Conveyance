@@ -33,12 +33,12 @@ The GitHub Packages repository is `https://maven.pkg.github.com/HereLiesAz/Conve
 `version.properties` is the one place a version lives:
 
 ~~~text
-version=0.5.4
+version=0.5.6
 ~~~
 
 The root build reads it for every published module. `conveyance-demo-android` takes its `versionName` from the same value and packs `major.minor.patch` into `versionCode` as `major * 10000 + minor * 100 + patch`. `-PpublicationVersion=` overrides it for one publish run.
 
-A release tag is exactly the version, with no prefix: `0.5.4`. CI refuses a tag that does not match `version.properties`. Tags are never moved, and a version that is already tagged is never published again: a published Maven version is immutable, so a bad upload is fixed by releasing the next number.
+A release tag is exactly the version, with no prefix: `0.5.6`. CI refuses a tag that does not match `version.properties`. Tags are never moved, and a version that is already tagged is never published again: a published Maven version is immutable, so a bad upload is fixed by releasing the next number.
 
 ## Making a release
 

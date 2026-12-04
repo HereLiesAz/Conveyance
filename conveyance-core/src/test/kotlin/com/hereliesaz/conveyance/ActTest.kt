@@ -241,4 +241,24 @@ class ActTest {
         )
         assertFalse(element.staked)
     }
+
+    @Test
+    fun `only a send crosses the network unless declared`() {
+        assertTrue(Act.send("invoice.send", invoice, recipientAvatar).crossesNetwork)
+        assertFalse(Act.reveal("details.show", ElementId("details")).crossesNetwork)
+        assertFalse(Act.enter("invoice.open", Place.from("invoice", ElementId("invoice.row"))).crossesNetwork)
+        assertFalse(Act.create("invoice.new", invoice, into = list).crossesNetwork)
+        assertFalse(Act.alter("invoice.pin", invoice, "pinned", list).crossesNetwork)
+        assertFalse(Act.destroyIrreversibly("invoice.void", invoice, list).crossesNetwork)
+        val restore = Act.create("invoice.restore", invoice, into = list)
+        assertFalse(Act.destroy("invoice.delete", invoice, list, inverse = restore).crossesNetwork)
+    }
+
+    @Test
+    fun `crossing the network is declared where reality differs`() {
+        assertFalse(Act.send("invoice.queue", invoice, ElementId("outbox"), crossesNetwork = false).crossesNetwork)
+        assertTrue(Act.alter("invoice.pin", invoice, "pinned", list, crossesNetwork = true).crossesNetwork)
+        val restore = Act.create("invoice.restore", invoice, into = list)
+        assertTrue(Act.destroy("invoice.delete", invoice, list, inverse = restore, crossesNetwork = true).crossesNetwork)
+    }
 }
