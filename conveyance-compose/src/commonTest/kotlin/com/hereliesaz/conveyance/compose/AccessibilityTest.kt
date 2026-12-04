@@ -85,6 +85,38 @@ class AccessibilityTest {
     }
 
     @Test
+    fun `a product names the model's ids and chooses the words`() = runComposeUiTest {
+        val words = object : ConveyanceWords() {
+            override fun name(id: String): String = when (id) {
+                "invoice.41" -> "the March invoice"
+                "recipient.chosen" -> "a recipient"
+                else -> id
+            }
+
+            override fun blocked(gate: String): String = "Necesita $gate"
+        }
+        val gate = Gate("recipient.chosen", livesAt = field) { false }
+        val send = Act.send("invoice.send", invoice, avatar, requires = listOf(gate))
+        setContent {
+            CompositionLocalProvider(
+                LocalElements provides ElementRegistry(),
+                LocalPractice provides Practice(),
+                LocalConveyanceWords provides words,
+            ) {
+                Offer(send, Modifier.testTag("send")) { Box(Modifier.size(40.dp)) }
+            }
+        }
+        waitForIdle()
+
+        val node = onNodeWithTag("send")
+        assertEquals("Necesita a recipient", node.said(), "The gate's id was spoken instead of its name.")
+        assertEquals(
+            "Send the March invoice",
+            node.fetchSemanticsNode().config[SemanticsActions.OnClick].label,
+        )
+    }
+
+    @Test
     fun `work in flight, its result and its refusal are announced`() = runComposeUiTest {
         val working = Act.send("invoice.send", invoice, avatar) { awaitCancellation() }
         val failing = Act.send("invoice.resend", invoice, avatar) { Outcome.Failed(Refusal.Unreachable) }
