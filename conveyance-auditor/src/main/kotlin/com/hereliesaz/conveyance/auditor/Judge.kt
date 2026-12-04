@@ -1,5 +1,6 @@
 package com.hereliesaz.conveyance.auditor
 
+import com.anthropic.client.okhttp.AnthropicOkHttpClient
 import java.net.URI
 import java.net.URISyntaxException
 
@@ -71,7 +72,8 @@ object Judges {
      * key is what was found.
      *
      * [environment] is where settings are read from; it is the process environment unless a caller
-     * (a test, a host that keeps its own configuration) says otherwise.
+     * (a test, a host that keeps its own configuration) says otherwise. Every setting is read through
+     * it, including the Anthropic key and `ANTHROPIC_BASE_URL`.
      */
     fun detect(environment: (String) -> String? = { System.getenv(it) }): Judge {
         fun env(name: String): String? = environment(name)?.takeIf { it.isNotBlank() }
@@ -85,8 +87,16 @@ object Judges {
                 model = modelOverride ?: DEFAULT_LOCAL_MODEL,
                 apiKey = env("CONVEYANCE_JUDGE_KEY"),
             )
-        } ?: env("ANTHROPIC_API_KEY")?.let {
-            AnthropicJudge(model = modelOverride ?: AnthropicJudge.DEFAULT_MODEL)
+        } ?: env("ANTHROPIC_API_KEY")?.let { key ->
+            // The key (and base URL) come from [environment], not the process: a host that hands
+            // its own settings in must not have them swapped for whatever the process happens to hold.
+            AnthropicJudge(
+                client = AnthropicOkHttpClient.builder()
+                    .apiKey(key)
+                    .apply { env("ANTHROPIC_BASE_URL")?.let { baseUrl(it) } }
+                    .build(),
+                model = modelOverride ?: AnthropicJudge.DEFAULT_MODEL,
+            )
         } ?: compatible.firstNotNullOfOrNull { provider ->
             env(provider.key)?.let { key ->
                 OpenAiCompatibleJudge(

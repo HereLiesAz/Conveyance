@@ -248,7 +248,8 @@ object Conscience {
     }
 
     private fun deadEnds(frame: AuditFrame): List<Finding> {
-        val present = frame.elements.filter { it.visible }.map { it.id }.toSet()
+        // A resolver scrolled out of view is not a dead end: the escort brings it into view.
+        val present = frame.elements.filter { it.visible || it.reachable }.map { it.id }.toSet()
         return frame.gateAddresses.filter { it !in present }.map { address ->
             Finding(
                 audit = Audit.DeadEnd,
@@ -258,7 +259,7 @@ object Conscience {
                 instead = "Expose the resolver or rethink the blocker.",
                 guide = gateGuide,
                 evidence = Evidence.Proven,
-                witness = "gate address ${address.value}; visible elements in frame: ${sample(present)}",
+                witness = "gate address ${address.value}; reachable elements in frame: ${sample(present)}",
             )
         }
     }

@@ -27,6 +27,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -52,11 +53,16 @@ import com.hereliesaz.conveyance.Weight
  * Where a named element is, and whether the person can currently see it.
  *
  * Visible means on screen and not underneath the place that has the person's attention.
+ * [scrollable] means the element sits in content larger than the viewport that clips it, the shape a
+ * scroll container lays out, so bringing it into view can reveal it when it is clipped out of sight.
+ * An element clipped by a container that does not scroll (an offset child of a fixed, clipped box) is
+ * not: no escort can reveal it.
  */
 @Immutable
 data class Placement(
     val bounds: Rect,
     val visible: Boolean,
+    val scrollable: Boolean = false,
 )
 
 /**
@@ -377,6 +383,10 @@ class ElementRegistry {
                 jobs = jobsOf(id),
                 emphasis = act?.emphasis,
                 ambient = tenant.employment == Employment.Ambient,
+                // Clipped out of view inside a scrolling ancestor, uncovered and with an extent:
+                // [escortTo] scrolls it in. A clip that does not scroll hides it from every escort.
+                reachable = placement.visible ||
+                    (placement.scrollable && !tenant.occluded && !placement.bounds.isEmpty),
             )
         }
         return AuditFrame(
@@ -568,6 +578,7 @@ internal fun Modifier.registered(
                         coordinates.localToRoot(Offset(size.width.toFloat(), size.height.toFloat())),
                     ),
                     visible = !coordinates.boundsInRoot().isEmpty,
+                    scrollable = coordinates.insideScrollingContent(),
                 ),
                 surface.width.toFloat(),
                 surface.height.toFloat(),
@@ -582,6 +593,26 @@ internal fun Modifier.registered(
     } else {
         placed
     }
+}
+
+/**
+ * Whether some ancestor of this element lays out content larger than itself along an axis.
+ *
+ * That is what a scroll container is (`verticalScroll`, `horizontalScroll`, a pager): a viewport
+ * placing taller or wider content at an offset. Compose exposes no public scroll-ancestor lookup, so
+ * the layout shape is the evidence. It is read from the element's ancestors only, not the element
+ * itself, so an oversized element in a fixed clip is not mistaken for scrolling content. A lazy list
+ * places only what it shows (plus its beyond-bounds items, which this does not count as scrollable).
+ */
+internal fun LayoutCoordinates.insideScrollingContent(): Boolean {
+    var inner = parentCoordinates ?: return false
+    var outer = inner.parentCoordinates
+    while (outer != null) {
+        if (inner.size.width > outer.size.width || inner.size.height > outer.size.height) return true
+        inner = outer
+        outer = outer.parentCoordinates
+    }
+    return false
 }
 
 fun subjectElement(subject: SubjectId): ElementId = ElementId("subject:${subject.value}")

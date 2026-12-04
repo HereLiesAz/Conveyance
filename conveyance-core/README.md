@@ -217,7 +217,7 @@ It returns `Finding`s rather than throwing for judgments that require context ac
 
 | Audit | Severity | What it says |
 |---|---|---|
-| `DeadEnd` | Error | A gate's resolver is not on the surface, or did not compose, or is not visible |
+| `DeadEnd` | Error | A gate's resolver is not on the surface, or did not compose, or is neither visible nor reachable by an escort (`AuditElement.reachable`: a resolver scrolled out of view inside a scrolling container still counts; a covered one, or one clipped by a container that does not scroll, does not) |
 | `OrphanedPlace` | Error | A place's origin is not on the surface |
 | `UnreachableAct` | Error | An act is offered but no composed element offers it |
 | `AmbientThatWorks` | Error | An element declared `Ambient` offers an act |

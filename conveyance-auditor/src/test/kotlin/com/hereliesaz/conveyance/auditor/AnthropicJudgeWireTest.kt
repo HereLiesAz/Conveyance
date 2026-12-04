@@ -23,6 +23,7 @@ class AnthropicJudgeWireTest {
     private class Seen {
         var body = ""
         var path = ""
+        var apiKey: String? = null
     }
 
     private fun message(text: String?): String {
@@ -41,6 +42,9 @@ class AnthropicJudgeWireTest {
             createContext("/v1/messages") { exchange ->
                 seen.body = exchange.requestBody.readBytes().decodeToString()
                 seen.path = exchange.requestURI.path
+                // Whichever header this SDK version carries the key in.
+                seen.apiKey = exchange.requestHeaders.getFirst("x-api-key")
+                    ?: exchange.requestHeaders.getFirst("authorization")?.removePrefix("Bearer ")
                 val bytes = reply.toByteArray()
                 exchange.responseHeaders.add("content-type", "application/json")
                 exchange.sendResponseHeaders(status, bytes.size.toLong())
@@ -155,5 +159,22 @@ class AnthropicJudgeWireTest {
         } finally {
             server.stop(0)
         }
+    }
+
+    @Test
+    fun `a detected judge sends the key it was handed, not the process's`() {
+        val seen = Seen()
+        val server = serving(200, message("ok"), seen)
+        try {
+            val settings = mapOf(
+                "ANTHROPIC_API_KEY" to "host-supplied-key",
+                "ANTHROPIC_BASE_URL" to "http://127.0.0.1:${server.address.port}",
+            )
+            assertEquals("ok", Judges.detect(settings::get).look(null, "anything"))
+        } finally {
+            server.stop(0)
+        }
+
+        assertEquals("host-supplied-key", seen.apiKey)
     }
 }
