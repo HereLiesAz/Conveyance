@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -13,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -112,6 +114,33 @@ class OfferTest {
 
         val deadEnds = Conscience.audit(registry.auditFrame("invoice")).filter { it.audit == Audit.DeadEnd }
         assertTrue(deadEnds.isEmpty(), "A resolver the escort can scroll to was reported: $deadEnds")
+    }
+
+    /**
+     * A resolver clipped by a container that does not scroll is still a dead end: it has an extent and
+     * nothing covers it, but no escort can bring it through a fixed clip.
+     */
+    @Test
+    fun `a gate resolver clipped by a fixed container is still a dead end`() = runComposeUiTest {
+        val registry = ElementRegistry()
+        val gate = Gate("recipient.chosen", livesAt = field) { false }
+        val send = Act.send("invoice.send", invoice, avatar, requires = listOf(gate))
+
+        setContent {
+            CompositionLocalProvider(LocalElements provides registry, LocalPractice provides Practice()) {
+                Column {
+                    Offer(send) { Box(Modifier.size(40.dp)) }
+                    Box(Modifier.size(100.dp).clipToBounds()) {
+                        Box(Modifier.offset(y = 200.dp).size(40.dp).element(field))
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        assertFalse(registry.visible(field), "Precondition: the resolver is clipped out of sight.")
+
+        val deadEnds = Conscience.audit(registry.auditFrame("invoice")).filter { it.audit == Audit.DeadEnd }
+        assertEquals(1, deadEnds.size, "A resolver behind a fixed clip must stay a dead end: $deadEnds")
     }
 
     /**
