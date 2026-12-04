@@ -7,7 +7,7 @@ The manifesto is implemented by several repositories that release independently.
 | Repository | What it is | Uses this repository's artifacts | Latest tag | Notes |
 |---|---|---|---|---|
 | [Conveyance](https://github.com/HereLiesAz/Conveyance) | The canon (this documentation) and the reference SDK: `conveyance-core`, `conveyance-compose`, `conveyance-auditor` | | `0.5.6` | `version.properties` says `0.5.6`; merging that line releases it. `0.5.6` adds `Act.crossesNetwork`. |
-| [convey](https://github.com/HereLiesAz/convey) | A Compose Multiplatform design system with a WordNet and VerbNet backed kinetic-typography layer | No | `0.5.1` | Written against the 2026-09-02 spec, not against this SDK. Implements the typography profile. |
+| [convey](https://github.com/HereLiesAz/convey) | A Compose Multiplatform design system with a WordNet and VerbNet backed kinetic-typography layer | `conveyance-core` only | `0.5.1` | Its `main` depends on `conveyance-core` `0.5.6` for the `Act` model (`ConveyAct`); the `0.5.1` tag predates that and was written against the 2026-09-02 spec. Not on `conveyance-compose`. Implements the typography profile. |
 | [convey-web](https://github.com/HereLiesAz/convey-web) | The same ideas as native Web Components, in TypeScript | No | `0.5.1` | `package.json` says `0.1.0`; the tag and the file disagree. Implements the typography profile. |
 | `conveyance-h2g2` | A composable set | Yes | `0.7.6` | Its own release line. |
 | `conveyance-expressive`, `-liquid`, `-bacterium`, `-space` | Composable sets | Yes | `0.5.1` each | |
@@ -32,7 +32,7 @@ So four of the five sets were compiled against an SDK two releases older than th
 
 Canon clauses carry a status ([Clauses](SPEC-CLAUSES.md#status-vocabulary)): `canon-normative` for the model, `reference-binding` for a choice these libraries make, `retired`. Each clause also has a scope: `model`, `typography` or `tooling`.
 
-- The model profile is implemented by `conveyance-core` and `conveyance-compose`. `convey` and `convey-web` implement their own vocabulary of the same ideas (grammar, enforcement registries, mechanisms) and are not a binding of this SDK.
+- The model profile is implemented by `conveyance-core` and `conveyance-compose`. `convey` and `convey-web` implement their own vocabulary of the same ideas (grammar, enforcement registries, mechanisms) and are not bindings of this SDK; `convey`'s `main` reads `conveyance-core`'s `Act` model, and `convey-web` ports it.
 - The typography profile (Parts XI and XII of the old numbering, clauses `design.*`, `body.*` and `text.*`) is implemented only by `convey` and `convey-web`. This SDK has none of it.
 - The tooling profile (`Conscience`, the auditor) is implemented only here.
 
@@ -57,25 +57,19 @@ In canon, "weight" means inertia only, and the Act hierarchy is emphasis ([`weig
 | `convey` | Elements placed on screen with a non-empty area, per `ConveySystem` | Once per contest, after it outlasts `ConveyWeightRegistry.SETTLE_MILLIS`, through `ConveySystem(onViolation = ...)` or the platform log. It throws `ConveyViolationException` only under `ConveySystem(strict = true)`. |
 | `convey-web` | Every registered element, per `<convey-system>` | A thrown `ConveyViolationError` at registration while `enforce` is on (the default); none when it is off. |
 
-## The demo, and why it is pinned to tags
+## The demos
 
-`conveyance-demo` and `conveyance-demo-android` show the framework beside the five composable sets and `convey`. They are not part of the default build. Opt in with `-Pconveyance.includeDemo=true`:
+There are two demos, and neither runs the other's code.
+
+**`conveyance-demo` and `conveyance-demo-android`, in this repository.** One product built from `conveyance-compose` alone: a camera roll and three people to hand photographs to (see [`conveyance-demo/README.md`](../conveyance-demo/README.md)). It does not depend on `convey`, `convey-web` or any composable set, so it resolves from this build and nothing it shows rests on a third-party artifact. It is still not part of the default build. Opt in with `-Pconveyance.includeDemo=true`:
 
 ~~~text
 ./gradlew -Pconveyance.includeDemo=true :conveyance-demo:desktopTest :conveyance-demo-android:assembleDebug
 ~~~
 
-Two reasons the demo is opt-in. The sets depend on this repository's JitPack artifacts, and this repository's demo depends on the sets, so a build that includes the demo needs the network and the sets' health to compile the framework. And a dependency on `main-SNAPSHOT` made the demo build on one day and not the next.
+CI runs that command in the `demo` job of `.github/workflows/android-ci.yml`, which is non-blocking (`continue-on-error`). It stays non-blocking until the job has compiled and its `DemoAudit` tests have run on CI ([TODO](TODO.md)). There are no version pins to move: `gradle/libs.versions.toml` holds the toolchain only.
 
-The pins live in [`gradle/libs.versions.toml`](../gradle/libs.versions.toml): `h2g2 = "0.7.6"`, `composableSets = "0.5.1"`, `convey = "0.5.1"`. A tag never changes, so the demo builds the same tomorrow.
-
-**What is not checked.** The sets resolve canon artifacts at `0.5.0` and `0.5.2` (table above), but the demo excludes those and puts this repository's current classes on the classpath instead, so it runs the old sets against new SDK code. A set that calls something changed since its tag can compile and then fail at run time. Nothing has shown the pinned tags link against `0.5.4`: the demo job in CI is non-blocking for that reason, and it should become blocking once one run passes. The pins were chosen because they are the latest tags that resolve on JitPack, not because they were tested against this commit.
-
-### Moving a pin
-
-1. Change the version in `gradle/libs.versions.toml`.
-2. Run the command above. Both tasks must pass.
-3. Update the tables on this page, with the date.
+**convey-web's page, in [convey-web](https://github.com/HereLiesAz/convey-web).** A message composer, black on black, built from convey-web's own custom elements: Send is a `<convey-offer>` built from a `send` Act with the page's only Heroic emphasis, a gate escorts a press with no recipient to the `To` field, and a sent message can be recalled into a residue in place. It is published at <https://hereliesaz.github.io/convey-web/> by that repository's `pages.yml`. It does not use this SDK's artifacts, and it shares no code with `conveyance-demo`.
 
 ### Consuming the SDK
 
