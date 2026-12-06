@@ -2,7 +2,7 @@
 # Toolchain baseline. The Gradle version itself is pinned by gradle/wrapper, not here.
 agp = "9.5.3"
 kotlin = "2.4.21"
-compose = "1.12.2"
+compose = "1.13.0"
 compileSdk = "37"
 minSdk = "24"
 coroutines = "1.11.0"
