@@ -47,6 +47,18 @@ subprojects {
         apply(plugin = "org.jetbrains.dokka")
     }
 
+    // The library is built with a current compiler but speaks an older language and API level, so a
+    // consumer on an older Kotlin is not forced up to this build's. Toolchain pins describe how the
+    // library is built, not what a consumer must run.
+    pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
+        extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension> {
+            compilerOptions {
+                languageVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_3)
+                apiVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_3)
+            }
+        }
+    }
+
     extensions.configure<DetektExtension> {
         parallel = true
         buildUponDefaultConfig = true

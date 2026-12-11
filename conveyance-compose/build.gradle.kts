@@ -41,8 +41,10 @@ kotlin {
         }
         // The platform's own Back and its reduce-motion setting are the two things common code
         // cannot read; Platform.android.kt is where they are read.
+        // compileOnly: the host app already ships activity-compose, and its version, not this
+        // library's, is the one that should run.
         androidMain.dependencies {
-            implementation(libs.androidx.activity.compose)
+            compileOnly(libs.androidx.activity.compose)
         }
         val desktopTest by getting {
             dependencies {
