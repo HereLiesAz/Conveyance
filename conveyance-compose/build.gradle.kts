@@ -13,7 +13,10 @@ kotlin {
 
     androidLibrary {
         namespace = "com.hereliesaz.conveyance.compose"
-        compileSdk = libs.versions.compileSdk.get().toInt()
+        // Compose 1.13 requires 37.1; the minor API level is not expressible as a bare integer.
+        compileSdk {
+            version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = 1 }
+        }
         minSdk = libs.versions.minSdk.get().toInt()
     }
     jvm("desktop")

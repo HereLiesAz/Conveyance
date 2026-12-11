@@ -23,11 +23,11 @@ runs:
       run: |
         sdkm="$(command -v sdkmanager || true)"
         if [ -z "$sdkm" ]; then
-          echo "::warning::sdkmanager not found; relying on AGP to fetch platforms;android-37."
+          echo "::warning::sdkmanager not found; relying on AGP to fetch platforms;android-37.1."
           exit 0
         fi
         yes | "$sdkm" --licenses > /dev/null || true
-        "$sdkm" "platforms;android-37" || echo "::warning::sdkmanager could not install platforms;android-37."
+        "$sdkm" "platforms;android-37.1" || echo "::warning::sdkmanager could not install platforms;android-37.1."
 
     - name: Set up Gradle
       uses: gradle/actions/setup-gradle@v6

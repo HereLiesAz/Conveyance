@@ -16,7 +16,9 @@ val releaseParts = project.version.toString().substringBefore('-').split('.').ma
 
 android {
     namespace = "com.hereliesaz.conveyance.demo.android"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "com.hereliesaz.conveyance.demo.android"
