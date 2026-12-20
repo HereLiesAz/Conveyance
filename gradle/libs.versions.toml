@@ -12,7 +12,7 @@ detekt = "1.23.8"
 dokka = "2.3.0"
 # The auditor calls Claude to run the two rules no structural check can settle.
 anthropic = "3.15.0"
-jackson = "2.23.0"
+jackson = "2.23.1"
 
 jvmToolchain = "21"
 
