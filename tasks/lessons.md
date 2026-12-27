@@ -2,6 +2,11 @@
 
 Patterns from corrections, each with the rule that prevents the repeat.
 
+## The manifesto is the authority
+
+- **Correction:** "Mind you, I only wrote the readme. The rest is derivative according to ai."
+- **Rule:** Design from `README.md`. Check the other docs, including ones written this session, against it before building from them.
+
 ## Do not run Gradle locally in this environment
 
 - **Correction:** "No. GitHub will run tests. You work."

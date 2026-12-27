@@ -28,6 +28,7 @@ dependencyResolutionManagement {
 
 include(":conveyance-core")
 include(":conveyance-compose")
+include(":conveyance-score")
 include(":conveyance-auditor")
 
 // The demo depends on sibling repos that depend back on this repo's published artifacts, so

@@ -9,6 +9,7 @@ Three modules are published, all under group `com.hereliesaz.conveyance` in the 
 | Module | Kind | Targets |
 |---|---|---|
 | `conveyance-core` | Kotlin Multiplatform | Android, desktop JVM, JS, wasmJs |
+| `conveyance-score` | Kotlin Multiplatform | Android, desktop JVM, JS, wasmJs, iOS (on macOS) |
 | `conveyance-compose` | Compose Multiplatform | Android, desktop JVM, JS, wasmJs |
 | `conveyance-auditor` | Plain JVM | JVM |
 
@@ -24,7 +25,7 @@ Every publication carries the same POM metadata, supplied once by the root `buil
 | GitHub Packages | A release: `Publish multiplatform libraries` (below), from macOS so the iOS klibs are included | The central `HereLiesAz/workflows` token once the workflow is bound there, this repository's `GITHUB_TOKEN` until then; consumers need a token with `read:packages` | No successful run yet: the only run, by hand for `0.5.4` on 2026-12-03, failed installing `platforms;android-37` (fixed: `platforms;android-37.0`), so `0.5.4` is tagged but not on GitHub Packages. |
 | Maven Central | Nothing | Needs everything below | Not set up. |
 
-JitPack coordinates take the tag as the version: `com.github.HereLiesAz.Conveyance:conveyance-core:<tag>`, and likewise `conveyance-compose` and `conveyance-auditor`. Because JitPack replaces the group and version with the repository and tag it built, the build's own group and version only show up in a local `publishToMavenLocal` and on GitHub Packages.
+JitPack coordinates take the tag as the version: `com.github.HereLiesAz.Conveyance:conveyance-core:<tag>`, and likewise `conveyance-score`, `conveyance-compose` and `conveyance-auditor`. Because JitPack replaces the group and version with the repository and tag it built, the build's own group and version only show up in a local `publishToMavenLocal` and on GitHub Packages.
 
 The GitHub Packages repository is `https://maven.pkg.github.com/HereLiesAz/Conveyance`. The build only declares it when `-PpublicationVersion` is given, which the workflow does, so a plain local build never sees credentials.
 

@@ -29,4 +29,4 @@ before_install:
 #
 # -x test: JitPack is a publishing step, not the test gate. Tests run in .github/workflows.
 install:
-  - ./gradlew :conveyance-core:publishToMavenLocal :conveyance-compose:publishToMavenLocal :conveyance-auditor:publishToMavenLocal -x test
+  - ./gradlew :conveyance-core:publishToMavenLocal :conveyance-compose:publishToMavenLocal :conveyance-score:publishToMavenLocal :conveyance-auditor:publishToMavenLocal -x test
