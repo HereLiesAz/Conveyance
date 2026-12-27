@@ -5,22 +5,20 @@
 `Convey*` names are elements of [convey](https://github.com/HereLiesAz/convey), the Compose
 binding. [convey-web](https://github.com/HereLiesAz/convey-web) is the web one.
 
-A musician reads a score and hears it. An agent should read one and see it.
+The interface predicts what the person is about to need and **recomposes itself around it**,
+without breaking anything Conveyance promises them.
 
-## The idea
-
-An agent cannot check what it places by eye. So it places nothing. It declares what exists
-and what can be done; position, component, motion and type are **derived**
-(`foundation.derive`). What is derived can be computed. What can be computed can be read
-back before a pixel exists.
+It runs on **the Score**: a declaration of what exists and what can be done, from which
+position, component, motion and type are derived (`foundation.derive`). What is derived can be
+recomposed, and can be read back in text by an agent that cannot see it.
 
 One model, four forecasts:
 
 | Forecast | Question |
 |---|---|
+| Next | What will the person do now? The screen is composed from this. |
 | Sight | What will it look like? |
 | Reading | What will a stranger think each thing does? |
-| Next | What will the person do now? |
 | Change | What does this edit break? |
 
 ## Certainty
@@ -123,7 +121,10 @@ Constraints, solved in order:
 3. Acts sit with their subject.
 4. Reading order follows resolved emphasis, then `Route` order.
 5. Heavy or irreversible acts sit outside the easy reach arc.
-6. Each element keeps its position across situations.
+6. Position changes only by recomposition (§6).
+
+An agent may override the arrangement. An override carries a reason, is reported, and cannot
+break a `Proven` rule.
 
 `ConveyDesignSolver` sets text. A container solver above it sets everything else, in dp,
 deterministically.
@@ -179,33 +180,52 @@ only the narration and plan, truth stripped, and says what each thing will do. T
 grader scores it. Wrong is worse than no idea. `Guessed`, and weaker than the render audit,
 which stays the check before release.
 
-## 6. Next
+## 6. Recomposition
 
-On device. No telemetry.
+The screen is composed on each arrival from what the person is likely to need. On device. No
+telemetry.
 
-**Model**: `Route` gives the necessary next act. Transition counts (previous act, place) with
-backoff to `Practice` frequency give the habitual one. Sparse data says nothing.
+**Model**: the Score's `Route`s are the starting guess. Transition counts (previous act, place),
+time, place and `Practice` frequency replace them as they accumulate. Sparse data says nothing,
+and the declared composition stands.
 
-**Anticipation** is bounded by reversibility, not only confidence:
+**Unit**: a cluster, meaning a subject with its acts and their gates. Clusters move; what is
+inside one keeps its relations.
 
-| Rung | Effect | Allowed for |
-|---|---|---|
-| 0 | nothing | everything |
-| 1 | prepare unseen: load, parse, warm | acts without outside effect |
-| 2 | shorten ceremony, retire the Tell (`practice.decay`) | reversible acts |
-| 3 | pre-fill as residue: visible, one touch to refuse | reversible local alterations |
+**Composition**: likelihood ranks clusters for the easy reach arc and the start of reading
+order. A cluster moves only when the gain clears a threshold, and at most two move per arrival
+(both numbers are hypotheses, to be fitted).
 
-New clauses:
+**In place**, without moving anything: a target under an approaching hand grows its hit area; a
+likely reversible result shows faintly on its element; a habitual act arrives half-written, one
+touch from done. There is no suggestion bar.
+
+| Canon | What it requires of a recomposition |
+|---|---|
+| `continuity.antecedent` | every element travels from where it was; none appears or vanishes |
+| `grammar.exclusivity` | its motion is its own and borrows no verb signature |
+| `grammar.truthful-retarget` | a touch mid-travel stops it and lands on what was touched |
+| `grammar.reduced` | no traversal; a mark stays where each moved cluster was |
+| `one-element.identity` | the predicted thing is the thing itself, never a copy |
+| `emphasis.declared-vs-resolved` | likelihood moves; it never raises emphasis |
+| `practice.decay` | irreversible acts are never brought nearer or pre-filled, however habitual |
+| `channels.learned-language` | nearness means one thing, expected sooner, everywhere |
+
+New clauses, proposed:
 
 - `predict.prepare-never-presume`: a forecast never performs.
-- `predict.still-targets`: nothing moves under a hand. Rearrangement happens on arrival, with continuity.
-- `predict.no-promotion`: likelihood never raises emphasis.
-- `predict.hides-nothing`: the unlikely stays where it was.
-- `predict.legible`: what was guessed shows that it was, and why.
-- `predict.irreversible-blind`: irreversible acts get rung 0, always.
-- `predict.earns-its-place`: if hit rate falls below "most frequent act", anticipation turns itself off.
+- `predict.still-targets`: nothing moves under a hand or in view after arrival.
+- `predict.nothing-leaves`: the unlikely moves down, never out, and stays searchable.
+- `predict.legible`: a moved cluster shows that it was guessed, and why.
+- `predict.refusable`: push a cluster back and it returns; that counts against the guess.
+- `predict.earns-its-place`: if the hit rate falls below "most frequent act", recomposition
+  turns itself off.
 
-The envelope: an interface that anticipates and can be caught doing it.
+**Canon change needed**: the new motion. It is not one of the nine verbs, because nothing
+happened to the subject; the interface changed its mind about the person.
+
+For the agent, `forecast` shows each situation as declared and as recomposed for a given
+history, with what moved and why.
 
 ## 7. Voice: unique and coherent
 
@@ -274,21 +294,21 @@ Fix first:
 | 1 | Score schema, situations, `check` | a QuicLoc Score with a removed offline case fails |
 | 2 | catalog for Offer, the value elements, the hole fillers | every hole in §2 casts |
 | 3 | font metrics, arrangement, narration, plan | dumped desktop bounds within 4 dp |
-| 4 | squint, flipbook, perceptibility, diff, blind reader | agrees with the render audit on a fixture set; threshold set from the first run |
-| 5 | Voice | three Scores, three fingerprints, zero hand styling |
-| 6 | web renderer | same forecast, same conformance suite |
-| 7 | next-act model and ladder | beats the frequency baseline on replayed traces |
-
-Phases 1–4 make the blind agent sighted. 7 makes the interface sighted. It is last because
-it is worthless on a screen nobody checked.
+| 4 | next-act model, recomposition, `predict.*` | beats the frequency baseline on replayed traces; no clause in §6 violated |
+| 5 | squint, flipbook, perceptibility, diff, blind reader | agrees with the render audit on a fixture set; threshold set from the first run |
+| 6 | Voice | three Scores, three fingerprints, zero hand styling |
+| 7 | web renderer | same forecast, same conformance suite |
 
 ## Limits
 
+- Recomposition costs muscle memory. A place may declare itself fixed, and density-first tools
+  should.
 - Canon's `limits.where-hard` stands: density-first tools and long prose forecast poorly.
 - Custom-drawn content (maps, canvases, AR) is an opaque region with a declared size and label.
 - A passing forecast is not a predictable interface. People remain the instrument.
 
-## Open decisions
+## Decided
 
-1. Name.
-2. Whether agents may override derived arrangement at all. Proposed: order hints only.
+- The name is the Score.
+- Agents may override derived arrangement.
+- The interface recomposes itself.
