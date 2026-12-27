@@ -43,3 +43,9 @@ Patterns from corrections, each with the rule that prevents the repeat.
 
 - **Cause:** The toolchain upgrade merged without a changelog entry and with old version numbers in the docs.
 - **Rule:** Before opening a PR, search the Markdown for every version being replaced and add the changelog entry.
+
+## "Predictive UI" means the interface predicts the person
+
+- **Correction:** "this is not a predictive ui. It's helpful, needs to be expanded, but it's not what I asked for".
+- **Cause:** The Score spent its design on forecasting a screen for the agent and left predicting the person to a last phase.
+- **Rule:** Start a design from the thing named in the request. Restate it in one sentence and check the core of the design does that.
