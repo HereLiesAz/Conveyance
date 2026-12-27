@@ -7,7 +7,7 @@ The manifesto is implemented by several repositories that release independently.
 | Repository | What it is | Uses this repository's artifacts | Latest tag | Notes |
 |---|---|---|---|---|
 | [Conveyance](https://github.com/HereLiesAz/Conveyance) | The canon (this documentation) and the reference SDK: `conveyance-core`, `conveyance-compose`, `conveyance-auditor` | | `0.6.1` | `version.properties` says `0.6.1`; merging that line releases it. `0.6.0` onward is built with Kotlin 2.5.0: wasmJs and iOS consumers need 2.5.0 or newer. |
-| [convey](https://github.com/HereLiesAz/convey) | A Compose Multiplatform design system with a WordNet and VerbNet backed kinetic-typography layer | `conveyance-core` only | `0.5.1` | Its `main` depends on `conveyance-core` `0.5.6` for the `Act` model (`ConveyAct`); the `0.5.1` tag predates that and was written against the 2026-09-02 spec. Not on `conveyance-compose`. Implements the typography profile. |
+| [convey](https://github.com/HereLiesAz/convey) | A Compose Multiplatform design system with a WordNet and VerbNet backed kinetic-typography layer | `conveyance-core` only | `0.5.1` | Its `main` depends on `conveyance-core` `0.6.1` for the `Act` model (`ConveyAct`); the `0.5.1` tag predates that and was written against the 2026-09-02 spec. Not on `conveyance-compose`. Implements the typography profile. |
 | [convey-web](https://github.com/HereLiesAz/convey-web) | The same ideas as native Web Components, in TypeScript | No | `0.5.1` | `package.json` says `0.1.0`; the tag and the file disagree. Implements the typography profile. |
 | `conveyance-h2g2` | A composable set | Yes | `0.7.6` | Its own release line. |
 | `conveyance-expressive`, `-liquid`, `-bacterium`, `-space` | Composable sets | Yes | `0.5.1` each | |
