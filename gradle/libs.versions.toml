@@ -19,7 +19,7 @@ jvmToolchain = "21"
 # The Android entry point (conveyance-demo-android) is a plain, non-KMP application module --
 # AGP 9 forbids com.android.application and the KMP library plugin in the same module -- so it
 # needs its own Activity host, which needs its own version of the bridge between the two.
-androidxActivityCompose = "1.13.0"
+androidxActivityCompose = "1.13.1"
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
