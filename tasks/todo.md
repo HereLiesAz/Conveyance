@@ -6,12 +6,15 @@ Spec: [`docs/PREDICTIVE.md`](../docs/PREDICTIVE.md)
 - [x] Draft design
 - [x] Home: `conveyance-score` in this repository
 - [x] Name kept; agents may override layout; redesigned around recomposition
-- [ ] Approve design and the new motion signature
-- [ ] Phase 1: Score schema, situations, `check`
-- [ ] Phases 2–7 (see spec; recomposition is phase 4)
+- [x] Approve design
+- [x] Phase 1: Score, situations, `check` (`conveyance-score`)
+- [x] Phase 4, model: compose only what is needed; habits; recall; narration
+- [ ] Phase 4, screen: render it in `conveyance-compose`
+- [ ] Coming-and-going motion
+- [ ] Phases 2, 3, 5, 6, 7 (see spec)
 
-Docs only so far: nothing built or tested. Claims about other repositories come from a source
-survey and were not executed.
+Review: the manifesto (README) is the authority. Left out on purpose: `predict.earns-its-place`
+(a fallback that would put unneeded things back). Tests run on CI only.
 
 # Latest stable dependencies
 

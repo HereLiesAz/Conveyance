@@ -20,6 +20,7 @@ plugins {
 dependencies {
     dokka(project(":conveyance-core"))
     dokka(project(":conveyance-compose"))
+    dokka(project(":conveyance-score"))
     dokka(project(":conveyance-auditor"))
 }
 

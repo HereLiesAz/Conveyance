@@ -1,6 +1,8 @@
 # The Score: predictive Conveyance
 
-**Status: design proposal. Nothing here is built.**
+**Status: partly built.** `conveyance-score` has the declaration (§1), the holes it refuses (§2,
+in part), the derived situations and the need model (§6). Everything else is design. The
+[manifesto](../README.md) is the authority; where this page disagrees with it, the page is wrong.
 
 `Convey*` names are elements of [convey](https://github.com/HereLiesAz/convey), the Compose
 binding. [convey-web](https://github.com/HereLiesAz/convey-web) is the web one.
@@ -41,27 +43,23 @@ Serializable. No coordinates, colours, sizes, durations or component names.
 
 ~~~kotlin
 score("quicloc") {
-    thesis("Location is a secret you lend, and the loan visibly runs out.")
-
-    subject("loan", noun = "location", many = true)
-    subject("friend", noun = "friend", many = true)
-
-    place("here", root = true) {
-        holds("friend")
-        act("lend") { send("loan", to = "friend"); heroic(); crossesNetwork()
-                      requires("fix", livesAt = "permission") }
-        act("revoke") { destroy("loan", inverse = "lend") }
+    root("Here") {
+        holds("friend", "loan")
+        create("Add friend", "friend")
+        create("Lend", "loan") {
+            needs("fix"); undoneBy("Revoke"); lasting(); crossesNetwork()
+            emphasis(ActEmphasis.Heroic)
+        }
+        destroy("Revoke", "loan") { undoneBy("Lend") }
+        reveal("Location") { opens("fix") }
     }
-
-    situation("offline")
-    situation("denied", gate = "fix")
 }
 ~~~
 
-An extension of core's `Surface`/`Product`, adding the subjects, acts-in-places and situations
-they lack. JSON is the wire form; the Kotlin and TypeScript builders emit it. Behaviour is
-bound by name (`perform`, gate conditions), so the description holds no lambdas. One namespace
-of ids replaces today's five.
+Each act compiles to a `conveyance-core` `Act`, so core's rules apply to a Score without being
+restated. A gate's address is derived from the act that opens it. Behaviour is bound by act name,
+so the description holds no lambdas. Designed and not built: a JSON wire form, a TypeScript
+builder, subject nouns, declared situations.
 
 ## 2. Completeness
 
@@ -216,19 +214,11 @@ searchable. What gets pulled out is the strongest correction the model receives.
 | `practice.decay` | an irreversible act shows when needed, is never pre-filled, and keeps its full ceremony |
 | `access.semantic-layer` | held things stay reachable by the same gesture for a screen reader |
 
-New clauses, proposed:
+The reason a thing is present is for the builder. It is never printed on the screen: the manifesto
+allows names, labels and values, and no sentence that describes the interface to itself.
 
-- `predict.only-the-needed`: what is not needed now is not on the screen.
-- `predict.all-within-one`: everything held is one gesture away.
-- `predict.prepare-never-presume`: a forecast never performs.
-- `predict.still-targets`: nothing moves or leaves under a hand.
-- `predict.legible`: a guess can say why it is here.
-- `predict.earns-its-place`: if what people pull out keeps beating what was shown, the place
-  falls back to its declared composition.
-
-**Canon change needed**: a motion for coming and going, because nothing happened to the subject.
-
-For the agent, `forecast` lists for each situation what is present, what is held, and why.
+Coming and going need motion of their own, borrowing no verb's signature, since nothing happened to
+the subject. It is not built.
 
 ## 7. Voice: unique and coherent
 
