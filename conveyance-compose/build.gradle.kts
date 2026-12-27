@@ -33,6 +33,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":conveyance-core"))
+            api(project(":conveyance-score"))
             implementation(compose.runtime)
             implementation(compose.foundation)
             implementation(compose.ui)

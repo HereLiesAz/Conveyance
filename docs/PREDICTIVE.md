@@ -1,7 +1,8 @@
 # The Score: predictive Conveyance
 
 **Status: partly built.** `conveyance-score` has the declaration (§1), the holes it refuses (§2,
-in part), the derived situations and the need model (§6). Everything else is design. The
+in part), the derived situations and the need model (§6), and `conveyance-compose` renders it
+(`ScoreStage`). Everything else is design. The
 [manifesto](../README.md) is the authority; where this page disagrees with it, the page is wrong.
 
 `Convey*` names are elements of [convey](https://github.com/HereLiesAz/convey), the Compose

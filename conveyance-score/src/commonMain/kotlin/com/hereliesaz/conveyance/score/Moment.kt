@@ -23,6 +23,8 @@ data class Moment(
     /** How many of each subject exist. A subject left out is taken to exist. */
     val counts: Map<String, Int> = emptyMap(),
     val offline: Boolean = false,
+    /** What the person brought out of what was held, and has not yet used. */
+    val pulled: Set<String> = emptySet(),
 ) {
     fun exists(subject: String): Boolean = counts[subject] != 0
 }

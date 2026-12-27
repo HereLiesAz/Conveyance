@@ -18,6 +18,9 @@ enum class Why {
     /** What was destroyed can still be brought back. */
     TakeBack,
 
+    /** The person brought it out. */
+    Pulled,
+
     /** Something lasting is in effect and this ends it. */
     Ongoing,
 
@@ -91,6 +94,9 @@ fun Score.screen(moment: Moment, habits: Habits = Habits(), before: Screen? = nu
     place.acts.filter { it.id in moment.recoverable }.mapNotNull { it.undoneBy }.forEach { need(it, Why.TakeBack) }
     acts.filter { it.lasting && it.id in moment.ongoing }.mapNotNull { it.undoneBy }
         .forEach { need(it, Why.Ongoing) }
+
+    moment.pulled.filter { id -> place.acts.any { it.id == id } || id in place.subjects }
+        .forEach { need(it, Why.Pulled) }
 
     // While work is under way or an answer is waiting, that is what the person is doing.
     val occupied = needed.values.any { it == Why.Running || it == Why.Refused }

@@ -22,4 +22,9 @@ product.forecast()                                // every situation, in words
 The application reports the `Moment`: what is in hand, running, refused, shut, recoverable, in
 effect, offline, and how many of each subject exist. Nothing in it is guessed.
 
-Nothing is rendered here.
+Rendering is `ScoreStage` in `conveyance-compose`:
+
+~~~kotlin
+val session = remember { ScoreSession(product) { act -> run(act) } }
+ConveyanceHost { ScoreStage(session, World(shut = shut, counts = counts, offline = offline)) }
+~~~

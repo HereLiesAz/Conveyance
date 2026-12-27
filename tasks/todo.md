@@ -9,7 +9,7 @@ Spec: [`docs/PREDICTIVE.md`](../docs/PREDICTIVE.md)
 - [x] Approve design
 - [x] Phase 1: Score, situations, `check` (`conveyance-score`)
 - [x] Phase 4, model: compose only what is needed; habits; recall; narration
-- [ ] Phase 4, screen: render it in `conveyance-compose`
+- [x] Phase 4, screen: `ScoreStage` in `conveyance-compose` (awaiting CI)
 - [ ] Coming-and-going motion
 - [ ] Phases 2, 3, 5, 6, 7 (see spec)
 
