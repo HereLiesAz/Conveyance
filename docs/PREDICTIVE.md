@@ -5,8 +5,8 @@
 `Convey*` names are elements of [convey](https://github.com/HereLiesAz/convey), the Compose
 binding. [convey-web](https://github.com/HereLiesAz/convey-web) is the web one.
 
-The interface predicts what the person is about to need and **recomposes itself around it**,
-without breaking anything Conveyance promises them.
+**Only what the person needs is on the screen, at the time they need it.** The interface predicts
+that need and composes itself from it, without breaking anything Conveyance promises them.
 
 It runs on **the Score**: a declaration of what exists and what can be done, from which
 position, component, motion and type are derived (`foundation.derive`). What is derived can be
@@ -16,7 +16,7 @@ One model, four forecasts:
 
 | Forecast | Question |
 |---|---|
-| Next | What will the person do now? The screen is composed from this. |
+| Next | What does the person need now? The screen is made of this and nothing else. |
 | Sight | What will it look like? |
 | Reading | What will a stranger think each thing does? |
 | Change | What does this edit break? |
@@ -121,7 +121,7 @@ Constraints, solved in order:
 3. Acts sit with their subject.
 4. Reading order follows resolved emphasis, then `Route` order.
 5. Heavy or irreversible acts sit outside the easy reach arc.
-6. Position changes only by recomposition (§6).
+6. Only what is needed now is composed (§6).
 
 An agent may override the arrangement. An override carries a reason, is reported, and cannot
 break a `Proven` rule.
@@ -182,50 +182,53 @@ which stays the check before release.
 
 ## 6. Recomposition
 
-The screen is composed on each arrival from what the person is likely to need. On device. No
-telemetry.
+A place holds everything its Score declares. The screen holds only what is needed now. There is
+no standing chrome: no navigation bar, toolbar or menu that is there in case.
 
-**Model**: the Score's `Route`s are the starting guess. Transition counts (previous act, place),
-time, place and `Practice` frequency replace them as they accumulate. Sparse data says nothing,
-and the declared composition stands.
+**Needed** means one of:
 
-**Unit**: a cluster, meaning a subject with its acts and their gates. Clusters move; what is
-inside one keeps its relations.
+- the thing in hand, or in progress
+- the likely next act, with its subject
+- what blocks it (its gate)
+- what just happened and can still be taken back (the Ghost)
+- what cannot wait: a refusal, a conflict, a running loan
 
-**Composition**: likelihood ranks clusters for the easy reach arc and the start of reading
-order. A cluster moves only when the gain clears a threshold, and at most two move per arrival
-(both numbers are hypotheses, to be fitted).
+Everything else is **held**: not dimmed, not moved down, not there.
 
-**In place**, without moving anything: a target under an approaching hand grows its hit area; a
-likely reversible result shows faintly on its element; a habitual act arrives half-written, one
-touch from done. There is no suggestion bar.
+**Model**, on device, no telemetry: the situation (acts in progress, gates, time, place) says what
+is certain; the Score's `Route`s say what usually follows; transition counts and `Practice`
+replace those guesses as they accumulate. With sparse data the declared route's next step shows.
 
-| Canon | What it requires of a recomposition |
+**It follows the moment**, not only arrival: as need changes, things come and go. Nothing moves or
+leaves under a hand, or while being read.
+
+**When it guesses wrong**, one gesture, the same everywhere, pulls out everything the place holds,
+searchable. What gets pulled out is the strongest correction the model receives.
+
+| Canon | What it requires |
 |---|---|
-| `continuity.antecedent` | every element travels from where it was; none appears or vanishes |
-| `grammar.exclusivity` | its motion is its own and borrows no verb signature |
-| `grammar.truthful-retarget` | a touch mid-travel stops it and lands on what was touched |
-| `grammar.reduced` | no traversal; a mark stays where each moved cluster was |
-| `one-element.identity` | the predicted thing is the thing itself, never a copy |
-| `emphasis.declared-vs-resolved` | likelihood moves; it never raises emphasis |
-| `practice.decay` | irreversible acts are never brought nearer or pre-filled, however habitual |
-| `channels.learned-language` | nearness means one thing, expected sooner, everywhere |
+| `continuity.antecedent` | a thing comes out of what made it needed, and goes back into it |
+| `grammar.exclusivity` | coming and going have their own motion and borrow no verb signature |
+| `grammar.truthful-retarget` | a touch stops something leaving and keeps it |
+| `grammar.reduced` | no traversal; the origin is marked |
+| `one-element.identity` | a thing that returns is the same thing, in the same place relative to its origin |
+| `emphasis.declared-vs-resolved` | likelihood decides presence, never emphasis |
+| `practice.decay` | an irreversible act shows when needed, is never pre-filled, and keeps its full ceremony |
+| `access.semantic-layer` | held things stay reachable by the same gesture for a screen reader |
 
 New clauses, proposed:
 
+- `predict.only-the-needed`: what is not needed now is not on the screen.
+- `predict.all-within-one`: everything held is one gesture away.
 - `predict.prepare-never-presume`: a forecast never performs.
-- `predict.still-targets`: nothing moves under a hand or in view after arrival.
-- `predict.nothing-leaves`: the unlikely moves down, never out, and stays searchable.
-- `predict.legible`: a moved cluster shows that it was guessed, and why.
-- `predict.refusable`: push a cluster back and it returns; that counts against the guess.
-- `predict.earns-its-place`: if the hit rate falls below "most frequent act", recomposition
-  turns itself off.
+- `predict.still-targets`: nothing moves or leaves under a hand.
+- `predict.legible`: a guess can say why it is here.
+- `predict.earns-its-place`: if what people pull out keeps beating what was shown, the place
+  falls back to its declared composition.
 
-**Canon change needed**: the new motion. It is not one of the nine verbs, because nothing
-happened to the subject; the interface changed its mind about the person.
+**Canon change needed**: a motion for coming and going, because nothing happened to the subject.
 
-For the agent, `forecast` shows each situation as declared and as recomposed for a given
-history, with what moved and why.
+For the agent, `forecast` lists for each situation what is present, what is held, and why.
 
 ## 7. Voice: unique and coherent
 
@@ -294,15 +297,15 @@ Fix first:
 | 1 | Score schema, situations, `check` | a QuicLoc Score with a removed offline case fails |
 | 2 | catalog for Offer, the value elements, the hole fillers | every hole in §2 casts |
 | 3 | font metrics, arrangement, narration, plan | dumped desktop bounds within 4 dp |
-| 4 | next-act model, recomposition, `predict.*` | beats the frequency baseline on replayed traces; no clause in §6 violated |
+| 4 | need model, recomposition, `predict.*` | on replayed traces, what was needed is already on screen more often than under a frequency baseline |
 | 5 | squint, flipbook, perceptibility, diff, blind reader | agrees with the render audit on a fixture set; threshold set from the first run |
 | 6 | Voice | three Scores, three fingerprints, zero hand styling |
 | 7 | web renderer | same forecast, same conformance suite |
 
 ## Limits
 
-- Recomposition costs muscle memory. A place may declare itself fixed, and density-first tools
-  should.
+- Showing only the needed costs muscle memory and browsing. A place may declare itself fixed,
+  and density-first tools should.
 - Canon's `limits.where-hard` stands: density-first tools and long prose forecast poorly.
 - Custom-drawn content (maps, canvases, AR) is an opaque region with a declared size and label.
 - A passing forecast is not a predictable interface. People remain the instrument.
@@ -311,4 +314,4 @@ Fix first:
 
 - The name is the Score.
 - Agents may override derived arrangement.
-- The interface recomposes itself.
+- The interface recomposes itself, showing only what is needed.

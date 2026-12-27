@@ -49,3 +49,9 @@ Patterns from corrections, each with the rule that prevents the repeat.
 - **Correction:** "this is not a predictive ui. It's helpful, needs to be expanded, but it's not what I asked for".
 - **Cause:** The Score spent its design on forecasting a screen for the agent and left predicting the person to a last phase.
 - **Rule:** Start a design from the thing named in the request. Restate it in one sentence and check the core of the design does that.
+
+## Predictive means absent until needed
+
+- **Correction:** "Only the things that the user needs should be on the screen at the given time."
+- **Cause:** Recomposition was designed as reordering, keeping everything on screen.
+- **Rule:** Design presence from need. Do not preserve an element on screen out of caution; give a way to call it back.
