@@ -55,7 +55,7 @@ class ScoreTest {
     }
 
     @Test
-    fun `a name that instructs, a lost place and an undecided lead are holes`() {
+    fun `an instructing name and a lost place and an undecided lead are holes`() {
         val bad = score("s") {
             root("Here") {
                 reveal("Tap here")
@@ -79,7 +79,7 @@ class ScoreTest {
     }
 
     @Test
-    fun `a shut gate brings out the act that opens it, and only then`() {
+    fun `a shut gate brings out the act that opens it and only then`() {
         val screen = quicloc().screen(Moment("Here", shut = setOf("fix")))
 
         assertEquals("fix", screen.present.first { it.id == "Lend" }.act?.blockedBy)
