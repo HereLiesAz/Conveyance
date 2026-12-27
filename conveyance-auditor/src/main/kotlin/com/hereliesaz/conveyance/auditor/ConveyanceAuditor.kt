@@ -1,15 +1,15 @@
 package com.hereliesaz.conveyance.auditor
 
-import com.fasterxml.jackson.core.JsonProcessingException
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.module.kotlin.registerKotlinModule
 import com.hereliesaz.conveyance.AuditFrame
 import com.hereliesaz.conveyance.AuditReport
 import com.hereliesaz.conveyance.ElementId
 import com.hereliesaz.conveyance.Grade
 import com.hereliesaz.conveyance.Prediction
 import com.hereliesaz.conveyance.Verdict
+import tools.jackson.core.JacksonException
+import tools.jackson.databind.JsonNode
+import tools.jackson.module.kotlin.jsonMapper
+import tools.jackson.module.kotlin.kotlinModule
 
 /**
  * Runs the two rules no structural check can settle.
@@ -38,7 +38,7 @@ class ConveyanceAuditor(
      */
     private val judge: Judge = Judges.detect(),
 ) {
-    private val json = ObjectMapper().registerKotlinModule()
+    private val json = jsonMapper { addModule(kotlinModule()) }
 
     /**
      * Show [png] to a viewer who has never seen it, then grade what they said against [frame].
@@ -128,7 +128,7 @@ class ConveyanceAuditor(
      */
     private fun readObject(reply: String, pass: String): JsonNode {
         val fenced = FENCE.find(reply)?.groupValues?.get(1)
-        var failure: JsonProcessingException? = null
+        var failure: JacksonException? = null
         for (candidate in listOfNotNull(fenced, reply)) {
             val start = candidate.indexOf('{')
             val end = candidate.lastIndexOf('}')
@@ -136,7 +136,7 @@ class ConveyanceAuditor(
             try {
                 val node = json.readTree(candidate.substring(start, end + 1))
                 if (node.isObject) return node
-            } catch (malformed: JsonProcessingException) {
+            } catch (malformed: JacksonException) {
                 failure = malformed
             }
         }
@@ -165,7 +165,7 @@ class ConveyanceAuditor(
     /** A field's text, with a JSON null or an absent field read as nothing rather than as the word "null". */
     private fun text(node: JsonNode, field: String): String = text(node.path(field))
 
-    private fun text(node: JsonNode): String = if (node.isMissingNode || node.isNull) "" else node.asText()
+    private fun text(node: JsonNode): String = if (node.isMissingNode || node.isNull) "" else node.asString("")
 
     /**
      * A grade, however it was capitalised or spaced. Anything that is not one of the three is not

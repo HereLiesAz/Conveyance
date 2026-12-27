@@ -1,7 +1,7 @@
 package com.hereliesaz.conveyance.auditor
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import com.sun.net.httpserver.HttpServer
+import tools.jackson.databind.ObjectMapper
 import java.io.IOException
 import java.net.InetSocketAddress
 import kotlin.test.Test
@@ -62,14 +62,14 @@ class JudgeTest {
         }
 
         val body = json.readTree(seen.body)
-        assertEquals("test-model", body.path("model").asText())
+        assertEquals("test-model", body.path("model").asString())
         val content = body.path("messages").first().path("content")
-        assertEquals("image_url", content[0].path("type").asText())
+        assertEquals("image_url", content[0].path("type").asString())
         assertTrue(
-            content[0].path("image_url").path("url").asText().startsWith("data:image/png;base64,"),
+            content[0].path("image_url").path("url").asString().startsWith("data:image/png;base64,"),
             "The image must go as a data URL; a bare base64 string is silently ignored.",
         )
-        assertEquals("what is this", content[1].path("text").asText())
+        assertEquals("what is this", content[1].path("text").asString())
     }
 
     @Test
@@ -81,7 +81,7 @@ class JudgeTest {
 
         val content = json.readTree(seen.body).path("messages").first().path("content")
         assertEquals(1, content.size())
-        assertEquals("text", content[0].path("type").asText())
+        assertEquals("text", content[0].path("type").asString())
     }
 
     /** The keyless case is the default, so it has to work with no header at all. */

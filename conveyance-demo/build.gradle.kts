@@ -14,9 +14,9 @@ kotlin {
     // to share.
     androidLibrary {
         namespace = "com.hereliesaz.conveyance.demo"
-        // Compose 1.13 requires 37.1; the minor API level is not expressible as a bare integer.
+        // Compose 1.13 requires at least 37.1; 37.2 is the latest stable. A minor API level is not expressible as a bare integer.
         compileSdk {
-            version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = 1 }
+            version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = 2 }
         }
         minSdk = libs.versions.minSdk.get().toInt()
         // The photographs are Compose resources, which this plugin packages for Android only when

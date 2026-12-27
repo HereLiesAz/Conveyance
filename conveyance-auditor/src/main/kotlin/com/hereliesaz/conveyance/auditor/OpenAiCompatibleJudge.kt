@@ -1,8 +1,8 @@
 package com.hereliesaz.conveyance.auditor
 
-import com.fasterxml.jackson.core.JsonProcessingException
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.core.JacksonException
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
 import java.io.IOException
 import java.net.URI
 import java.net.http.HttpClient
@@ -144,15 +144,15 @@ class OpenAiCompatibleJudge(
     private fun textOf(body: String): String {
         val tree = try {
             json.readTree(body)
-        } catch (malformed: JsonProcessingException) {
+        } catch (malformed: JacksonException) {
             throw JudgeUnreadable("$name answered with something that is not JSON: ${excerpt(body)}", malformed)
         }
         val content = tree?.path("choices")?.path(0)?.path("message")?.path("content")
         val text = when {
             content == null || content.isMissingNode || content.isNull -> null
-            content.isTextual -> content.asText()
+            content.isString -> content.asString()
             // Some servers send the reply as a list of typed parts rather than one string.
-            content.isArray -> content.mapNotNull { part -> part.path("text").takeIf(JsonNode::isTextual)?.asText() }
+            content.isArray -> content.mapNotNull { part -> part.path("text").takeIf(JsonNode::isString)?.asString() }
                 .takeIf { it.isNotEmpty() }?.joinToString("")
             else -> null
         }
