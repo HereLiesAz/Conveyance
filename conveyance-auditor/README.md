@@ -133,7 +133,7 @@ dependencies {
 
 The group is JitPack's own `com.github.<owner>.<repo>` form, not the `com.hereliesaz.conveyance`
 group ID this build's POMs carry — JitPack rewrites it. `main-SNAPSHOT` tracks this repo's `main`
-branch; swap it for a git tag (`0.5.2` is the latest at the time of writing) for a build that does not
+branch; swap it for a git tag (`0.6.1` is the latest at the time of writing) for a build that does not
 move. A local build's own version is read from `version.properties`, the one place a release version
 lives ([Publishing](../docs/PUBLISHING.md#versions)).
 

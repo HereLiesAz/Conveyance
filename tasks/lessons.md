@@ -27,3 +27,19 @@ Patterns from corrections, each with the rule that prevents the repeat.
 
 - **Cause:** `compose.resources.customDirectory` replaces a module's own `composeResources`, so the Azrienoch font vanished and `Res.font.azrienoch_vf` was unresolved.
 - **Rule:** When pointing at a generated resource root, copy the module's own `composeResources` into it.
+
+## Latest means latest, everywhere
+
+- **Correction:** "Every dependency in conveyance and convey should use AT LEAST the latest stable version." Then: "bumps like the ones in the pr's are MANDATORY".
+- **Cause:** activity-compose was left at 1.13.0 here because versions were checked from a list, not from every catalog entry; `compose.material3` in convey silently resolved 1.9.0.
+- **Rule:** Check every entry of every version catalog, the inline pins, and the resolved graph against the registries. Dependabot's open bumps are a floor, not the list.
+
+## The JDK stays at 21
+
+- **Correction:** "android doesn't use 25. Its highest is 21".
+- **Rule:** Do not propose or make a move past JDK 21.
+
+## Documentation ships in the same change
+
+- **Cause:** The toolchain upgrade merged without a changelog entry and with old version numbers in the docs.
+- **Rule:** Before opening a PR, search the Markdown for every version being replaced and add the changelog entry.
