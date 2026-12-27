@@ -1,0 +1,24 @@
+{
+  "repository": "HereLiesAz/Conveyance",
+  "repository_id": "1305294832",
+  "workflow_path": ".github/workflows/publish-multiplatform.yml",
+  "execution_repository": "HereLiesAz/workflows",
+  "run_id": "52080470648",
+  "attempt": "1",
+  "created_at": "2026-12-27T08:19:08Z",
+  "conclusion": "success",
+  "target_sha": "18156d0e4b469442ad93563bd21eb2585cfc0163",
+  "target_ref": "main",
+  "event": "workflow_dispatch",
+  "archive": {
+    "status": "complete",
+    "bytes": 152190,
+    "parts": [
+      {
+        "name": "logs.zip",
+        "bytes": 152190,
+        "sha": "784701e54514dd367b4f62b32ae3186a63247857"
+      }
+    ]
+  }
+}
