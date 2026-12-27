@@ -17,7 +17,7 @@ val releaseParts = project.version.toString().substringBefore('-').split('.').ma
 android {
     namespace = "com.hereliesaz.conveyance.demo.android"
     compileSdk {
-        version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = 1 }
+        version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = 2 }
     }
 
     defaultConfig {

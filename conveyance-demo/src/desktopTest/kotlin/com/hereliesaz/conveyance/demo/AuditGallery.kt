@@ -2,12 +2,12 @@ package com.hereliesaz.conveyance.demo
 
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.module.kotlin.registerKotlinModule
 import com.hereliesaz.conveyance.auditor.ConveyanceAuditor
 import com.hereliesaz.conveyance.auditor.JudgeFailure
 import com.hereliesaz.conveyance.auditor.Judges
 import com.hereliesaz.conveyance.compose.ElementRegistry
+import tools.jackson.module.kotlin.jsonMapper
+import tools.jackson.module.kotlin.kotlinModule
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
 class AuditGallery {
 
     private val out = File("build/audit").apply { mkdirs() }
-    private val json = ObjectMapper().registerKotlinModule().writerWithDefaultPrettyPrinter()
+    private val json = jsonMapper { addModule(kotlinModule()) }.writerWithDefaultPrettyPrinter()
 
     /**
      * Compose the surface, write the image, and read the truth out while the composition is still

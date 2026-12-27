@@ -1,8 +1,8 @@
 package com.hereliesaz.conveyance.auditor
 
 import com.anthropic.client.okhttp.AnthropicOkHttpClient
-import com.fasterxml.jackson.databind.ObjectMapper
 import com.sun.net.httpserver.HttpServer
+import tools.jackson.databind.ObjectMapper
 import java.net.InetSocketAddress
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -77,14 +77,14 @@ class AnthropicJudgeWireTest {
         }
 
         val body = json.readTree(seen.body)
-        assertEquals("claude-test", body.path("model").asText())
+        assertEquals("claude-test", body.path("model").asString())
         assertEquals(1234, body.path("max_tokens").asInt())
         val content = body.path("messages").first().path("content")
-        assertEquals("image", content[0].path("type").asText())
-        assertEquals("base64", content[0].path("source").path("type").asText())
-        assertEquals("image/png", content[0].path("source").path("media_type").asText())
-        assertEquals("text", content[1].path("type").asText())
-        assertEquals("what is this", content[1].path("text").asText())
+        assertEquals("image", content[0].path("type").asString())
+        assertEquals("base64", content[0].path("source").path("type").asString())
+        assertEquals("image/png", content[0].path("source").path("media_type").asString())
+        assertEquals("text", content[1].path("type").asString())
+        assertEquals("what is this", content[1].path("text").asString())
     }
 
     @Test
@@ -99,7 +99,7 @@ class AnthropicJudgeWireTest {
 
         val content = json.readTree(seen.body).path("messages").first().path("content")
         assertEquals(1, content.size())
-        assertEquals("text", content[0].path("type").asText())
+        assertEquals("text", content[0].path("type").asString())
     }
 
     /** Some current Claude models reject a temperature, so none is sent until asked for. */
